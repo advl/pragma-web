@@ -78,6 +78,40 @@ describe("ScrollManager", () => {
     expect(windowLike.scrollTo).not.toHaveBeenCalled();
   });
 
+  it("scrolls to the element named by a hash that does not decode", () => {
+    const windowLike = createWindow();
+    const target = {
+      scrollIntoView: vi.fn<() => void>(),
+    };
+    const manager = new ScrollManager(windowLike, {
+      document: {
+        getElementById(id: string) {
+          return id === "100%" ? target : null;
+        },
+      },
+    });
+
+    manager.restore("/docs#100%", "push");
+
+    expect(target.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(windowLike.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the top when a hash that does not decode names no element", () => {
+    const windowLike = createWindow();
+    const manager = new ScrollManager(windowLike, {
+      document: {
+        getElementById() {
+          return null;
+        },
+      },
+    });
+
+    manager.restore("/docs#100%", "push");
+
+    expect(windowLike.scrollTo).toHaveBeenCalledWith({ left: 0, top: 0 });
+  });
+
   it("falls back to the top when no saved or hash position exists", () => {
     const windowLike = createWindow();
     const sessionStorage = {
