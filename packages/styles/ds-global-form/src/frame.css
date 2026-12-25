@@ -393,6 +393,15 @@
     box-shadow: 0 0 0 1px var(--form-focus-ring-color-error);
   }
 
+  /* Under forced colours the focus ring, a shadow, is dropped and the borders are
+   * repainted in the reader's palette, focused or not, so focus needs an outline. */
+  @media (forced-colors: active) {
+    .ds.input.chrome:focus-visible,
+    .ds.input.chrome:focus-within {
+      outline: var(--dimension-stroke-thickness-large) solid Highlight;
+    }
+  }
+
   /* ── .ds.form — form as subgrid ───────────────────────────────────── */
   .ds.form {
     display: grid;

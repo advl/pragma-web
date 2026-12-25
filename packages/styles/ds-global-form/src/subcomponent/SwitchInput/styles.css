@@ -106,4 +106,59 @@
       background: var(--color-foreground-switch-selected-disabled);
     }
   }
+
+  /* Under forced colours the track and the knob are both replaced by the page's
+   * background, so nothing of the switch is left. The browser's own control would
+   * be a checkbox, so the pill is kept and painted in the reader's palette: the
+   * track gets an edge, and the knob opts out so that it keeps its paint. The
+   * edge is taken off the track size, so the switch still measures 32×16px and
+   * the knob still slides to the far edge. */
+  @media (forced-colors: active) {
+    .ds.form-switch {
+      --switch-track-width: calc(var(--dimension-400) - 2px);
+      --switch-track-height: calc(var(--dimension-200) - 2px);
+
+      box-sizing: content-box;
+      border: 1px solid ButtonText;
+
+      &::before {
+        forced-color-adjust: none;
+        background: ButtonText;
+      }
+
+      &:checked {
+        background: Highlight;
+
+        &::before {
+          background: HighlightText;
+        }
+      }
+
+      /* The hover rule above outranks the one before this. */
+      &:checked:hover:not(:disabled) {
+        background: Highlight;
+      }
+
+      &:focus-visible {
+        outline: var(--dimension-stroke-thickness-large) solid Highlight;
+        outline-offset: 1px;
+      }
+
+      &:disabled {
+        border-color: GrayText;
+
+        &::before {
+          background: GrayText;
+        }
+      }
+
+      &:checked:disabled {
+        background: GrayText;
+
+        &::before {
+          background: Canvas;
+        }
+      }
+    }
+  }
 }

@@ -159,4 +159,22 @@
       }
     }
   }
+
+  /* Under forced colours the fill and the checkmark are both replaced by the
+   * page's background: hand the box back to the browser, as CheckboxInput does.
+   * It is repeated here because the checkbox chrome above outranks that sheet. */
+  @media (forced-colors: active) {
+    .ds.form-choices > .ds.option > input[type="checkbox"] {
+      appearance: auto;
+
+      &::before {
+        content: none;
+      }
+
+      &:focus-visible {
+        outline: var(--dimension-stroke-thickness-large) solid Highlight;
+        outline-offset: 1px;
+      }
+    }
+  }
 }

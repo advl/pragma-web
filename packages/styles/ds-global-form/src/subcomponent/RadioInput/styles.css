@@ -82,4 +82,13 @@
       cursor: not-allowed;
     }
   }
+
+  /* Under forced colours the ring and the dot are both replaced by the page's
+   * background, so on and off look the same. The browser's own radio draws every
+   * state in the reader's palette, and the focus outline above still applies. */
+  @media (forced-colors: active) {
+    .ds.form-radio {
+      appearance: auto;
+    }
+  }
 }

@@ -2,6 +2,12 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
+/** Operating-system media preferences the `emulateMedia` command sets. */
+export type EmulatedMedia = {
+  forcedColors: "active" | "none";
+  reducedMotion: "reduce" | "no-preference";
+};
+
 export default defineConfig({
   plugins: [
     svelte(),
@@ -66,6 +72,13 @@ export default defineConfig({
                     { browser: "webkit" as const },
                   ]),
             ],
+            commands: {
+              // Emulation is page-wide and outlives a test. The files run one
+              // at a time, so a test that restores it reaches no other file.
+              emulateMedia: async ({ page }, media: EmulatedMedia) => {
+                await page.emulateMedia(media);
+              },
+            },
           },
           include: ["src/**/*.svelte.test.ts"],
           setupFiles: ["./vitest-setup-client.ts"],

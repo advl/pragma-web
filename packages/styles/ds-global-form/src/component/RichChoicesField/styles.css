@@ -100,4 +100,31 @@
       }
     }
   }
+
+  /* Under forced colours the card's fill, border and text colours are replaced and
+   * its ring, a shadow, is dropped, so neither selection, focus nor disabling is
+   * left. Selection draws a thick outline inside the card's edge, and a disabled
+   * card greys whatever it draws. Focus outlines the option around the card, so
+   * that selection and focus show at once. */
+  @media (forced-colors: active) {
+    .ds.form-rich-choices > .ds.option {
+      & > input:checked + label {
+        border-color: Highlight;
+        outline: var(--dimension-stroke-thickness-large) solid Highlight;
+        outline-offset: calc(-1 * var(--dimension-stroke-thickness-large));
+      }
+
+      & > input:disabled + label {
+        border-color: GrayText;
+        outline-color: GrayText;
+        color: GrayText;
+      }
+
+      &:has(> input:focus-visible) {
+        border-radius: var(--form-input-border-radius);
+        outline: var(--dimension-stroke-thickness-large) solid Highlight;
+        outline-offset: 1px;
+      }
+    }
+  }
 }
