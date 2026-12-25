@@ -61,6 +61,20 @@ describe("SearchBox component", () => {
     expect(form).toHaveAttribute("aria-label", "Search files");
   });
 
+  it("names the clear and search buttons", () => {
+    const { container } = render(
+      <FileTree searchQuery="x" onSearch={vi.fn()}>
+        <FileTree.SearchBox />
+      </FileTree>,
+    );
+    expect(container.querySelector("button[type=reset]")).toHaveAccessibleName(
+      "Clear search",
+    );
+    expect(container.querySelector("button[type=submit]")).toHaveAccessibleName(
+      "Search",
+    );
+  });
+
   it("calls onSearch with the search query while typing", async () => {
     const onSearchMock = vi.fn();
     const ControlledSearchBox = () => {

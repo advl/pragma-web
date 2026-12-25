@@ -50,6 +50,29 @@ describe("EditableBlock component", () => {
     expect(editIcon.classList.contains("icon-edit")).toBe(true);
   });
 
+  it("names the edit button after its action and the title", () => {
+    render(
+      <EditableBlock
+        title={"Description"}
+        EditComponent={SampleEditComponent}
+      />,
+    );
+    const editButton = screen.getByRole("button");
+    expect(editButton).toHaveAccessibleName("Edit Description");
+    fireEvent.click(editButton);
+    expect(editButton).toHaveAccessibleName("Stop editing Description");
+    fireEvent.click(editButton);
+    expect(editButton).toHaveAccessibleName("Edit Description");
+  });
+
+  it("names the edit button after its action alone when there is no title", () => {
+    render(<EditableBlock EditComponent={SampleEditComponent} />);
+    const editButton = screen.getByRole("button");
+    expect(editButton).toHaveAccessibleName("Edit");
+    fireEvent.click(editButton);
+    expect(editButton).toHaveAccessibleName("Stop editing");
+  });
+
   it("provides editing context to children", () => {
     const ChildComponent = () => {
       const { isEditing } = useEditableBlock();

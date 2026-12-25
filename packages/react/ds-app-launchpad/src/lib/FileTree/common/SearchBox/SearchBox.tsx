@@ -63,10 +63,10 @@ const SearchBox = ({
         required
         autoComplete="off"
       />
-      <button type="reset" className="reset">
+      <button type="reset" className="reset" aria-label="Clear search">
         <span className="icon" />
       </button>
-      <button type="submit" className="search">
+      <button type="submit" className="search" aria-label="Search">
         <span className="icon" />
       </button>
     </form>
