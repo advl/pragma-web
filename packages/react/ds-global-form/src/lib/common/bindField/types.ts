@@ -9,6 +9,12 @@ export interface BindFieldOptions {
    */
   injectValue?: boolean;
   /**
+   * The input holds its value in `checked` rather than `value` (checkbox,
+   * switch), so its starting value is rendered as `defaultChecked` (native mode
+   * only).
+   */
+  checkable?: boolean;
+  /**
    * Default value for the registered field (controlled mode only). Preserves the
    * registration default that some inputs set in `useController` (e.g. Color
    * `"#000000"`, FileUpload `[]`).

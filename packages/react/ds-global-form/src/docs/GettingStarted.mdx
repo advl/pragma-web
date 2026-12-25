@@ -136,8 +136,12 @@ props. Its most-used options ([full reference](https://react-hook-form.com/docs/
 - `mode` — when validation first runs: `"onSubmit"` (default), `"onBlur"`,
   `"onChange"`, `"onTouched"`, or `"all"`.
 - `defaultValues` — the initial values (an object, or an async function that
-  returns one). Also what `reset()` restores to.
+  returns one). Also what `reset()` restores to. Built-in fields render these
+  values on the server too, except those of an async function, which has none to
+  render there.
 - `values` — externally-controlled values that re-sync the form when they change.
+  Built-in fields render them on the server when there are no `defaultValues`;
+  given both, the server renders `defaultValues`.
 - `resolver` — plug in schema validation (zod/yup/valibot…); see below.
 - `reValidateMode`, `criteriaMode`, `shouldUnregister`, `delayError` — finer control.
 

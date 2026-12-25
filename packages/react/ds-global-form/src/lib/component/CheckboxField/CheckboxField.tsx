@@ -17,5 +17,7 @@ type CheckboxInputFieldProps = InputProps<CheckboxInputProps>;
  * @implements ds:global.component.checkbox_field
  */
 export default withToggleWrapper<CheckboxInputFieldProps>(
-  bindField<CheckboxInputFieldProps>(CheckboxInput, "native"),
+  bindField<CheckboxInputFieldProps>(CheckboxInput, "native", {
+    checkable: true,
+  }),
 );

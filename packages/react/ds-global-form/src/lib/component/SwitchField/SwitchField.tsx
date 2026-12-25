@@ -22,6 +22,8 @@ type SwitchInputFieldProps = InputProps<SwitchInputProps>;
  * @implements ds:global.component.switch_field
  */
 export default withToggleWrapper<SwitchInputFieldProps>(
-  bindField<SwitchInputFieldProps>(SwitchInput, "native"),
+  bindField<SwitchInputFieldProps>(SwitchInput, "native", {
+    checkable: true,
+  }),
   { labelPosition: "before" },
 );

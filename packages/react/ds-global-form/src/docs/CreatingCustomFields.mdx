@@ -44,6 +44,8 @@ function Example() {
 }
 ```
 
+`register()` sets the starting value only in the browser. To have it in the server HTML as well, bind the custom field with react-hook-form's `useController` instead, and pass `field.value` to the input as `value`, or as `checked` for a checkbox. Do not pass `defaultChecked` to a checkbox that is bound with `register()`: react-hook-form then reads the box instead of writing to it, so `reset(values)` leaves the box as the user left it.
+
 The component's props are inferred in JSX: required custom props and their types are checked. `inputType`, `CustomComponent`, and React's `key` are reserved and cannot be custom component props. For a typed field map, supply the custom component's props to `FieldProps`:
 
 ```tsx

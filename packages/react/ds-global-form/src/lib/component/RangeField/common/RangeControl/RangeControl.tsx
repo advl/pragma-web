@@ -82,9 +82,9 @@ export const RangeControl = forwardRef<HTMLInputElement, RangeControlProps>(
       clampToSlider(String(initial), min, max),
     );
 
-    // On mount, seed the slider from the number input's actual DOM value: in the
-    // react-hook-form `register()` path the initial value comes from RHF
-    // `defaultValues` applied to the node, which the props above don't see.
+    // On mount, seed the slider from the number input's actual DOM value: the
+    // props above carry the form's starting value, while react-hook-form writes
+    // the current one to the node, e.g. when `condition` shows the field again.
     // biome-ignore lint/correctness/useExhaustiveDependencies: intentional mount-only sync — re-running on min/max changes would clobber the user's current value.
     useEffect(() => {
       setMounted(true);
