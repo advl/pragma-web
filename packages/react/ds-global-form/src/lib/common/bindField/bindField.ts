@@ -214,6 +214,9 @@ export default function bindField<P extends FieldBindingProps>(
             registered.ref(node);
             return;
           }
+          // Below, a disabled box loses the `defaultChecked` that a native reset
+          // may have ticked it by.
+          if (node.disabled && node.defaultChecked) keepShownValue(node, true);
           // While a box has `defaultChecked`, RHF reads the box instead of
           // writing the form's value to it, so `reset(values)` would leave it
           // as the user left it. React leaves `defaultChecked` on a box that

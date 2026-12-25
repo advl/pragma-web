@@ -490,6 +490,33 @@ describe("Form hydration", () => {
     });
   });
 
+  it("keeps boxes ticked by a native reset when they are disabled and enabled again", () => {
+    const ui = (isDisabled: boolean) => (
+      <Host formProps={{ defaultValues: { on: true, switch: true } }}>
+        <Field
+          inputType="checkbox"
+          name="on"
+          label="On"
+          disabled={isDisabled}
+        />
+        <Field
+          inputType="switch"
+          name="switch"
+          label="Switch"
+          disabled={isDisabled}
+        />
+      </Host>
+    );
+    const container = hydrate(ui(false));
+    container.querySelector("form")?.reset();
+    for (const isDisabled of [true, false]) {
+      act(() => root?.render(ui(isDisabled)));
+      expect(control(container, "on").checked).toBe(true);
+      expect(control(container, "switch").checked).toBe(true);
+      expect(methods.getValues()).toEqual({ on: true, switch: true });
+    }
+  });
+
   it("sends an explicit value of a hidden field from the server", () => {
     const ui = (
       <Host formProps={{ defaultValues: { hidden: "record-1" } }}>
