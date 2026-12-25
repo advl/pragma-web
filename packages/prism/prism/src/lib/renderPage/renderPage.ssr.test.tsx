@@ -343,4 +343,14 @@ describe("renderPage", () => {
       (await render("/plain", { headers: { cookie: "theme=<script>" } })).body,
     ).not.toContain("<html class=");
   });
+
+  it("renders the page without a stored theme when the cookie is malformed", async () => {
+    const { response, body } = await render("/plain", {
+      headers: { cookie: "theme=100%" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(body).toContain("<h1>Plain</h1>");
+    expect(body).not.toContain("<html class=");
+  });
 });
