@@ -15,6 +15,12 @@ export interface BindFieldOptions {
    */
   defaultValue?: unknown;
   /**
+   * Value stored when the input reports `undefined` (controlled mode only).
+   * react-hook-form reads a stored `undefined` as "use the default value", so
+   * without this an emptied field shows its default again.
+   */
+  emptyValue?: unknown;
+  /**
    * Extra `register()` options merged UNDER the consumer's `registerProps` (the
    * consumer always wins on conflict). Accepts either:
    *

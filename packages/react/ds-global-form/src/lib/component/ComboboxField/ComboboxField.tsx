@@ -23,5 +23,7 @@ type ComboboxFieldComponent = <Value extends string = string>(
  * @implements ds:global.component.combobox_field
  */
 export default withWrapper<ComboboxFieldProps>(
-  bindField<ComboboxFieldProps>(ComboboxInput, "controlled"),
+  bindField<ComboboxFieldProps>(ComboboxInput, "controlled", {
+    emptyValue: "",
+  }),
 ) as ComboboxFieldComponent;
