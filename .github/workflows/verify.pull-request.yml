@@ -49,6 +49,16 @@ jobs:
       - name: Run the code quality checks
         run: bunx nx affected -t check --base="origin/$BASE_REF" --head=HEAD
 
+        # Not in workspace-ranges with the other guards: that job installs
+        # nothing, and this one reads the installed design tokens. It covers
+        # every package, affected or not, since a renamed property breaks the
+        # stylesheets that read it and not the one that declared it.
+      - name: Test the custom property guard
+        run: bun run check:token-names:test
+
+      - name: Check that every custom property read is declared
+        run: bun run check:token-names
+
         # How many test tasks Nx runs at once on the 4-core runner, written
         # out rather than left to Nx's default. 2 and 4 were measured against
         # it and neither was faster by more than run-to-run noise; capping
