@@ -2,7 +2,7 @@
   .ds.example-controls {
     background-color: black;
     width: 100%;
-    padding: var(--spacing-horizontal-small) var(--spacing-vertical-small);
+    padding: var(--dimension-100);
     display: flex;
     flex-flow: row wrap;
     align-items: center;
@@ -10,7 +10,7 @@
     & > #active-example-name {
       /* TODO we need a way to invert color themes so this is cleaner and can cascade to all color settings  */
       color: white;
-      margin-bottom: var(--spacing-vertical-medium);
+      margin-bottom: 0;
     }
 
     & > .end {
@@ -18,13 +18,13 @@
     }
 
     & #showcase-settings-drawer > .contents > .setting-category {
-      padding: var(--spacing-vertical-medium) 0;
+      padding: var(--dimension-150) 0;
       border-top: 1px solid var(--color-text);
       & > .fields {
         display: grid;
         --form-field-columns: span 1;
         grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
-        grid-column-gap: var(--spacing-horizontal-large);
+        grid-column-gap: var(--dimension-200);
 
         & .ds.form-field-description {
           /** todo figure out why the form fields have huge bottom margins beneath their labels now */

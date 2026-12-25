@@ -33,20 +33,20 @@
     /** stacking order for the dialogue box */
     --drawer-dialogue-z-index: 1000;
     /** vertical padding inside the dialogue box */
-    --drawer-dialogue-padding-vertical: var(--spacing-vertical-small);
+    --drawer-dialogue-padding-vertical: var(--dimension-100);
     /** horizontal padding inside the dialogue box */
-    --drawer-dialogue-padding-horizontal: var(--spacing-horizontal-medium);
+    --drawer-dialogue-padding-horizontal: var(--dimension-150);
 
     /** bottom border for the header section */
     --drawer-header-border-bottom: 1px solid #e0e0e0;
     /** top padding for the header */
-    --drawer-header-padding-top: var(--spacing-vertical-small);
+    --drawer-header-padding-top: var(--dimension-100);
     /** right padding for the header */
     --drawer-header-padding-right: 0;
     /** bottom padding for the header */
-    --drawer-header-padding-bottom: var(--spacing-vertical-small);
+    --drawer-header-padding-bottom: var(--dimension-100);
     /** left padding for the header */
-    --drawer-header-padding-left: var(--spacing-horizontal-small);
+    --drawer-header-padding-left: var(--dimension-100);
 
     /** font size for the drawer title */
     --drawer-title-font-size: 1.1rem;
@@ -65,7 +65,7 @@
     --drawer-close-button-padding: 0.25rem;
 
     /** vertical padding for the main content area */
-    --drawer-contents-padding-vertical: var(--spacing-vertical-small);
+    --drawer-contents-padding-vertical: var(--dimension-100);
     /** horizontal padding for the main content area */
     --drawer-contents-padding-horizontal: 0;
 
