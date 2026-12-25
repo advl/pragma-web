@@ -1206,29 +1206,27 @@ export default function createRouter<
     // Without this, a second call made before the first load commits would
     // start from the old location and silently drop the first update.
     const baseHref = pendingSearchHref ?? currentState.location.href;
-    const currentUrl = buildUrl(baseHref);
-    const currentSearch: Record<string, string> = {};
+    const nextUrl = buildUrl(baseHref);
+    const { searchParams } = nextUrl;
+    const isUpdater = typeof params === "function";
+    const update: Readonly<Record<string, string | null | undefined>> =
+      isUpdater ? params(readSearchParams(searchParams)) : params;
 
-    for (const [key, value] of currentUrl.searchParams.entries()) {
-      currentSearch[key] = value;
-    }
-
-    const nextParams: Readonly<Record<string, string | null | undefined>> =
-      typeof params === "function" ? params(currentSearch) : params;
-
-    const nextUrl = buildUrl(currentUrl.href);
-
-    nextUrl.search = "";
-
-    for (const [key, value] of Object.entries({
-      ...currentSearch,
-      ...nextParams,
-    })) {
+    for (const [key, value] of Object.entries(update)) {
       // null and undefined both remove the param: an update object with
       // optional keys can carry explicit undefined values.
-      if (value !== null && value !== undefined) {
-        nextUrl.searchParams.set(key, value);
+      if (value === null || value === undefined) {
+        searchParams.delete(key);
+        continue;
       }
+
+      // An updater is handed the last value of a repeated param and usually
+      // spreads it back, so an equal value there is not a change.
+      if (isUpdater && value === searchParams.getAll(key).at(-1)) {
+        continue;
+      }
+
+      searchParams.set(key, value);
     }
 
     const href = toHref(nextUrl);

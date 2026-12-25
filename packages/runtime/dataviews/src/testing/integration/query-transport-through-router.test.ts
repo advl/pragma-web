@@ -1,9 +1,10 @@
 /**
  * Repeated query values survive the real router: the duplicate-preserving
  * transport fixture, run through `@canonical/router-core`'s own router over
- * its memory adapter. The router's scalar search helpers are proven lossy
- * where they are, so the platform location is the path a collection's
- * query takes and never those helpers.
+ * its memory adapter. The router's scalar search helpers read and write one
+ * value per key, and a write keeps the repeated values of every other key,
+ * so the platform location is the path a collection's query takes and never
+ * those helpers.
  */
 
 import {
@@ -91,7 +92,7 @@ describe("the router's scalar search helpers", () => {
     expect(typed).toBe("failed");
   });
 
-  it("collapses repeated values through setSearchParams — the documented lossy write", async () => {
+  it("keeps repeated values through setSearchParams", async () => {
     const { router, navigation } = createHarness();
     navigation.navigate(new URLSearchParams("status=failed&status=cancelled"), {
       history: "replace",
@@ -105,8 +106,8 @@ describe("the router's scalar search helpers", () => {
       "the written statuses",
     );
     router.setSearchParams({ page: "2" });
-    // The adapter commits synchronously; the collapsed write is immediate.
-    expect(navigation.read().getAll("status")).toEqual(["cancelled"]);
+    // The adapter commits synchronously; the write is immediate.
+    expect(navigation.read().getAll("status")).toEqual(["failed", "cancelled"]);
     expect(navigation.read().get("page")).toBe("2");
   });
 });

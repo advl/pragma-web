@@ -968,7 +968,9 @@ export interface Router<
    * Merge an update into the current search params and navigate. Keys are
    * limited to those the route map's search schemas declare; the callback
    * still receives every live param, because URLs carry undeclared ones.
-   * `null` (or `undefined`) removes a param.
+   * `null` (or `undefined`) removes a param. Params the update does not change
+   * stay as they are, repeated ones included; the callback receives the last
+   * value of a repeated param, and returning that value leaves the param alone.
    */
   setSearchParams(
     params:

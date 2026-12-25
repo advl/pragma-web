@@ -11,6 +11,7 @@ import type {
   NavigationContext,
   RouteMap,
   RouteMiddleware,
+  Router,
   RouterContext,
   RouterStore,
   StandardSchemaResult,
@@ -1495,6 +1496,152 @@ describe("createRouter", () => {
     await vi.waitFor(() => {
       expect(router.getState().location.searchParams.get("sort")).toBe("name");
       expect(router.getState().location.searchParams.has("page")).toBe(false);
+    });
+  });
+
+  describe("setSearchParams on an address with repeated params", () => {
+    /** Load `/list` with `search`, run `update`, and return the new search. */
+    async function updateSearch(
+      search: string,
+      update: (router: Pick<Router<RouteMap>, "setSearchParams">) => void,
+    ): Promise<string> {
+      const adapter = createMemoryAdapter(`/list${search}`);
+      const router = createRouter(
+        { list: route({ url: "/list", content: () => "list" }) },
+        { adapter },
+      );
+
+      await router.load(`/list${search}`);
+      update(router);
+
+      const nextSearch = new URL(adapter.getLocation(), "https://router.local")
+        .search;
+
+      await vi.waitFor(
+        () => {
+          expect(router.getState().location.searchParams.toString()).toBe(
+            new URLSearchParams(nextSearch).toString(),
+          );
+        },
+        { interval: 1 },
+      );
+      router.dispose();
+
+      return nextSearch;
+    }
+
+    it("keeps repeated params and their order when an object names another key", async () => {
+      expect(
+        await updateSearch("?a=1&b=2&a=3", (router) => {
+          router.setSearchParams({ tab: "x" });
+        }),
+      ).toBe("?a=1&b=2&a=3&tab=x");
+    });
+
+    it("keeps repeated params and their order when an updater spreads the current ones", async () => {
+      expect(
+        await updateSearch("?a=1&b=2&a=3", (router) => {
+          router.setSearchParams((current) => ({ ...current, tab: "x" }));
+        }),
+      ).toBe("?a=1&b=2&a=3&tab=x");
+    });
+
+    it("hands an updater the last value of a repeated param", async () => {
+      const updater = vi.fn(() => ({ tab: "x" }));
+
+      await updateSearch("?a=1&b=2&a=3", (router) => {
+        router.setSearchParams(updater);
+      });
+
+      expect(updater).toHaveBeenCalledExactlyOnceWith({ a: "3", b: "2" });
+    });
+
+    it("replaces every value of a repeated param an object names", async () => {
+      expect(
+        await updateSearch("?status=failed&status=ready", (router) => {
+          router.setSearchParams({ status: "ready" });
+        }),
+      ).toBe("?status=ready");
+    });
+
+    it("replaces every value of a repeated param an updater changes", async () => {
+      expect(
+        await updateSearch("?status=failed&status=ready", (router) => {
+          router.setSearchParams((current) => ({ ...current, status: "new" }));
+        }),
+      ).toBe("?status=new");
+    });
+
+    it("applies a change an updater makes to the object it was handed", async () => {
+      expect(
+        await updateSearch("?a=1&a=2&status=failed", (router) => {
+          router.setSearchParams((current) =>
+            Object.assign(current, { status: "ready" }),
+          );
+        }),
+      ).toBe("?a=1&a=2&status=ready");
+    });
+
+    it.each([null, undefined])(
+      "removes every value of a repeated param set to %s",
+      async (value) => {
+        expect(
+          await updateSearch("?a=1&b=2&a=3", (router) => {
+            router.setSearchParams({ a: value });
+          }),
+        ).toBe("?b=2");
+        expect(
+          await updateSearch("?a=1&b=2&a=3", (router) => {
+            router.setSearchParams((current) => ({ ...current, a: value }));
+          }),
+        ).toBe("?b=2");
+      },
+    );
+
+    it("keeps repeated params through two updates made in the same tick", async () => {
+      expect(
+        await updateSearch("?a=1&b=2&a=3", (router) => {
+          router.setSearchParams({ tab: "x" });
+          router.setSearchParams((current) => ({ ...current, sort: "name" }));
+        }),
+      ).toBe("?a=1&b=2&a=3&tab=x&sort=name");
+    });
+
+    it("leaves every other entry in place, whatever the address holds", async () => {
+      const entries = ["a=", "a=1", "b=", "b=1", "tab=0"];
+      let addresses = [""];
+      const tried = new Set(addresses);
+
+      // Every list of up to three entries.
+      for (let length = 1; length <= 3; length += 1) {
+        addresses = addresses.flatMap((address) =>
+          entries.map((entry) => (address ? `${address}&${entry}` : entry)),
+        );
+        for (const address of addresses) {
+          tried.add(address);
+        }
+      }
+
+      expect(tried).toContain("a=&a=");
+
+      const withoutTab = (search: string) =>
+        [...new URLSearchParams(search)].filter(([key]) => key !== "tab");
+
+      for (const address of tried) {
+        const byObject = await updateSearch(`?${address}`, (router) => {
+          router.setSearchParams({ tab: "x" });
+        });
+        const byUpdater = await updateSearch(`?${address}`, (router) => {
+          router.setSearchParams((current) => ({ ...current, tab: "x" }));
+        });
+
+        for (const search of [byObject, byUpdater]) {
+          expect(withoutTab(search), address).toEqual(withoutTab(address));
+          expect(new URLSearchParams(search).getAll("tab"), address).toEqual([
+            "x",
+          ]);
+        }
+      }
     });
   });
 

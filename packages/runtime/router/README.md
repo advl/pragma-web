@@ -305,6 +305,8 @@ router.setSearchParams({ filter: null });
 router.setSearchParams({ page: "2" }, { replace: true });
 ```
 
+A param you do not change keeps all its values: on `?status=failed&status=ready`, `setSearchParams({ page: "2" })` gives `?status=failed&status=ready&page=2`. Naming a param in the object form replaces all its values with the one given. A functional update receives the last value of a repeated param, and returning that same value leaves the param alone, so use the object form to narrow a repeated param to one value.
+
 `setSearchParams()` is how a page restates its own view — a filter, a grouping, a sort, a tab — so that the address can be copied and reopened on that view. It is not a navigation: the store commits the new location, subscribers are notified, and the adapter records the address (pushed, or replacing the current entry with `replace: true`), but there is no view transition, no scroll restoration, no focus move and no route announcement. The reader stays on the control they were using. A `getTitle` option still runs, so the document title follows the address.
 
 Everything else that changes the address stays a navigation, including one that differs only in its search: `navigate()` to the same page with other search params, the browser's back and forward, and a redirect reached from a search update (which the reader did not ask for) all run the full [accessibility](#accessibility) effects. Only the caller knows that an address is the same page restated, so the distinction is made by the method called, not inferred from the address — `/?user=ana` and `/?user=bob` may well be two different pages.
