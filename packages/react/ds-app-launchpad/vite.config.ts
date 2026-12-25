@@ -15,6 +15,7 @@ export default defineConfig({
   },
   test: reactTestConfig({
     glob: "tests",
+    ssr: true,
     setupFiles: ["./vitest.setup.ts"],
   }),
 });

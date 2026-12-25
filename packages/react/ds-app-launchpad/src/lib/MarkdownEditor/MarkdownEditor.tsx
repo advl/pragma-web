@@ -166,7 +166,7 @@ const MarkdownEditor = forwardRef(
               onEditModeChange={handleEditModeChange}
             />
           )}
-          {!hideToolbar && toolbar && (
+          {!hideToolbar && (
             <Toolbar label={toolbarBarLabelMessage}>
               <Toolbar.Group label={ToolbarTextFormattingGroupLabelMessage}>
                 <Toolbar.Button

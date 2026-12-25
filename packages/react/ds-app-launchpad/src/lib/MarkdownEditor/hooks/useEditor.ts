@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 type ToolbarAction = {
   shortcut: string | undefined;
@@ -15,6 +15,11 @@ type EditorActions = {
   oList: ToolbarAction;
   link: ToolbarAction;
 };
+
+const subscribeToNothing = () => () => {};
+
+const isMacPlatform = () =>
+  navigator.platform.toUpperCase().indexOf("MAC") >= 0;
 
 const useEditor = (
   textareaRef: React.RefObject<HTMLTextAreaElement | null>,
@@ -138,8 +143,15 @@ const useEditor = (
     }
   }, [textareaRef]);
 
+  // The server cannot know the reader's platform, so the Mac shortcuts appear
+  // only once hydrated.
+  const isMac = useSyncExternalStore(
+    subscribeToNothing,
+    isMacPlatform,
+    () => false,
+  );
+
   const formatShortcut = (key: string, { isShift = false, isCtrl = false }) => {
-    const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
     const ctrlKey = isMac ? "⌘" : "^";
     const shiftKey = "⇧";
     return [isCtrl && ctrlKey, isShift && shiftKey, key.toUpperCase()]
@@ -226,8 +238,7 @@ const useEditor = (
       const textarea = textareaRef.current;
       if (!textarea) return;
 
-      const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
-      const isCtrl = isMac ? event.metaKey : event.ctrlKey;
+      const isCtrl = isMacPlatform() ? event.metaKey : event.ctrlKey;
       const isShift = event.shiftKey;
       let shortcutHandled = false;
       // Ctrl + b
@@ -301,8 +312,6 @@ const useEditor = (
       textareaRef.current.removeEventListener("keydown", handleShortcuts);
     };
   }, [textareaRef, handleShortcuts]);
-
-  if (typeof window === "undefined") return {};
 
   return {
     toolbar: {
