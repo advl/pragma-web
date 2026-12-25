@@ -3,6 +3,7 @@ import RouteAnnouncer from "../a11y/RouteAnnouncer.js";
 import ScrollManager from "../a11y/ScrollManager.js";
 import ViewTransitionManager from "../a11y/ViewTransitionManager.js";
 import buildUrl from "./buildUrl.js";
+import createLocationState from "./createLocationState.js";
 import createRouterStore from "./createRouterStore.js";
 import createSubject from "./createSubject.js";
 import dispatchWarm from "./dispatchWarm.js";
@@ -906,6 +907,26 @@ export default function createRouter<
   }
 
   /**
+   * Replace the adapter's address with the one a redirect led to.  A redirect
+   * that a newer navigation superseded leaves the address alone: it belongs
+   * to that navigation.
+   */
+  function syncRedirectedLocation(
+    result: RouterLoadResult<TRoutes, TNotFound>,
+  ): void {
+    const { location, navigation } = store.getState();
+
+    if (
+      navigation.state === "idle" &&
+      location.href === result.location.href &&
+      adapter &&
+      toHref(adapter.getLocation()) !== location.href
+    ) {
+      syncAdapterLocation(location.href, { replace: true });
+    }
+  }
+
+  /**
    * Schedule an adapter-visible load and hand the adapter a settle-only view
    * of it, so platform loading UI (e.g. the Navigation API's intercept
    * handler) can await the router's work.  The tracked promise resolves when
@@ -959,14 +980,8 @@ export default function createRouter<
         toRedirectMode(context.mode),
       )
         .then((redirectedResult) => {
-          if (
-            context.shouldSyncAdapter &&
-            adapter &&
-            toHref(adapter.getLocation()) !== redirectedResult.location.href
-          ) {
-            syncAdapterLocation(redirectedResult.location.href, {
-              replace: true,
-            });
+          if (context.shouldSyncAdapter) {
+            syncRedirectedLocation(redirectedResult);
           }
         })
         .catch(ignoreScheduledLoadError);
@@ -1018,14 +1033,7 @@ export default function createRouter<
           "push",
         )
           .then((redirectedResult) => {
-            if (
-              adapter &&
-              toHref(adapter.getLocation()) !== redirectedResult.location.href
-            ) {
-              syncAdapterLocation(redirectedResult.location.href, {
-                replace: true,
-              });
-            }
+            syncRedirectedLocation(redirectedResult);
           })
           .catch(ignoreScheduledLoadError);
       }
@@ -1337,6 +1345,11 @@ export default function createRouter<
     try {
       currentMatch = match(url);
     } catch (thrownError) {
+      // This address supersedes the load in flight, as a matched one does below.
+      activeAbortController?.abort();
+      activeAbortController = null;
+      store.setNavigationState("idle");
+
       const status = getErrorStatus(thrownError);
       let result!: RouterLoadResult<TRoutes, TNotFound>;
 
@@ -1365,14 +1378,8 @@ export default function createRouter<
         toRedirectMode(mode),
       );
 
-      if (
-        shouldSyncAdapter &&
-        adapter &&
-        toHref(adapter.getLocation()) !== redirectedResult.location.href
-      ) {
-        syncAdapterLocation(redirectedResult.location.href, {
-          replace: true,
-        });
+      if (shouldSyncAdapter) {
+        syncRedirectedLocation(redirectedResult);
       }
 
       return redirectedResult;
@@ -1440,6 +1447,17 @@ export default function createRouter<
           scheduledControlFlow,
         ));
 
+      // A newer navigation owns the page now: answer this caller with the load
+      // it asked for, but leave the committed location alone.
+      if (abortController.signal.aborted) {
+        return createLoadResult<TRoutes, TNotFound>({
+          error: null,
+          location: createLocationState(url, resolvedLoad.status),
+          match: resolvedLoad.match,
+          status: resolvedLoad.status,
+        });
+      }
+
       warmedLoads.delete(href);
 
       let result!: RouterLoadResult<TRoutes, TNotFound>;
@@ -1475,6 +1493,10 @@ export default function createRouter<
       lateControlFlow.committed = true;
       lateControlFlow.pending = null;
 
+      if (abortController.signal.aborted) {
+        throw thrownError;
+      }
+
       if (thrownError instanceof RouteRedirect) {
         abortController.abort();
         const redirectedResult = await performLoad(
@@ -1484,21 +1506,11 @@ export default function createRouter<
           toRedirectMode(mode),
         );
 
-        if (
-          shouldSyncAdapter &&
-          adapter &&
-          toHref(adapter.getLocation()) !== redirectedResult.location.href
-        ) {
-          syncAdapterLocation(redirectedResult.location.href, {
-            replace: true,
-          });
+        if (shouldSyncAdapter) {
+          syncRedirectedLocation(redirectedResult);
         }
 
         return redirectedResult;
-      }
-
-      if (abortController.signal.aborted) {
-        throw thrownError;
       }
 
       const status = getErrorStatus(thrownError);

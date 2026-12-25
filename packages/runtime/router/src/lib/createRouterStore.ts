@@ -1,4 +1,5 @@
 import buildUrl from "./buildUrl.js";
+import createLocationState from "./createLocationState.js";
 import createSubject from "./createSubject.js";
 import createTrackedLocation from "./createTrackedLocation.js";
 import type {
@@ -14,17 +15,6 @@ import type {
   RouterStore,
   SearchParamChange,
 } from "./types.js";
-
-function createLocationState(url: URL, status: number): RouterLocationState {
-  return {
-    hash: url.hash,
-    href: `${url.pathname}${url.search}${url.hash}`,
-    pathname: url.pathname,
-    searchParams: new URLSearchParams(url.searchParams),
-    status,
-    url,
-  };
-}
 
 function areSearchParamsEqual(
   left: URLSearchParams,
