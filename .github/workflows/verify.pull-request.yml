@@ -213,6 +213,15 @@ jobs:
       - name: Check that every package type-checks its test files
         run: bun run check:test-exclusions
 
+        # These two download something, unlike the steps above: the lowest
+        # Svelte the packages accept, alone, into a temporary folder. They come
+        # last so they never delay the manifest checks.
+      - name: Test the Svelte floor guard
+        run: bun run check:svelte-floor:test
+
+      - name: Check that Svelte packages compile at their lowest accepted version
+        run: bun run check:svelte-floor
+
   # The check to require in branch protection. It runs whatever happened above and
   # passes only when every job it needs succeeded: a failed, cancelled or
   # skipped need fails it, as GitHub would otherwise count a gate skipped
