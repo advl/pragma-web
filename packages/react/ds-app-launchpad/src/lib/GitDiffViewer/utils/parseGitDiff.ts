@@ -32,7 +32,9 @@ function parseGitDiff(diffText: string): DiffFile[] {
 
     const oldFileMatch = line.match(oldFileRegex);
     const newFileMatch = line.match(newFileRegex);
-    if (oldFileMatch || newFileMatch) {
+    // File headers come before the first hunk. Inside a hunk, the same prefixes are
+    // a removed line that starts with "-- " or an added line that starts with "++ ".
+    if (!currentHunk && (oldFileMatch || newFileMatch)) {
       // Determine file change state based on the old/new file indicators
       if (oldFileMatch?.[0].includes("/dev/null")) {
         currentFile.fileChangeState = "added"; // File is new
