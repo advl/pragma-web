@@ -46,6 +46,12 @@ jobs:
           node-version: ${{ matrix.node-version }}
           build-command: bunx nx affected -t build:all --base="origin/$BASE_REF" --head=HEAD
 
+        # The steps below run only what Nx calls affected, so a shared file Nx
+        # does not see, such as the Bun pin or a patch, would pass unchecked.
+        # Runs after setup, since it needs the installed Nx and a warm graph.
+      - name: Test that a shared file affects every project
+        run: bun run check:shared-inputs
+
       - name: Run the code quality checks
         run: bunx nx affected -t check --base="origin/$BASE_REF" --head=HEAD
 

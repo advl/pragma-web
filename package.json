@@ -39,6 +39,7 @@
     "check:ranges:test": "bun test scripts/check-workspace-ranges.test.ts",
     "check:test-exclusions": "bun scripts/check-test-file-exclusions.ts",
     "check:test-exclusions:test": "bun test scripts/check-test-file-exclusions.test.ts",
+    "check:shared-inputs": "bun test scripts/check-shared-inputs.test.ts",
     "build": "PRAGMA_DOCS_BUILD_MODE=preview lerna run build",
     "prepare": "bun run build",
     "lerna": "lerna",
