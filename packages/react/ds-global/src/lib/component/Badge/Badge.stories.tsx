@@ -28,9 +28,7 @@ export const Default: Story = {
  */
 export const Severity: Story = {
   render: (args) => (
-    <div
-      style={{ display: "inline-flex", gap: "var(--spacing-horizontal-small)" }}
-    >
+    <div style={{ display: "inline-flex", gap: "var(--dimension-100)" }}>
       <Component {...args} />
       {MODIFIER_FAMILIES.severity.map((value) => (
         <Component key={value} {...args} severity={value} />
