@@ -109,6 +109,16 @@
   "nx": {
     "tags": [
       "playwright"
-    ]
+    ],
+    "targets": {
+      "test": {
+        "inputs": [
+          "default",
+          "^default",
+          "...",
+          "{workspaceRoot}/packages/react/ds-global-form/src/**/*.stories.tsx"
+        ]
+      }
+    }
   }
 }

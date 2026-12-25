@@ -29,19 +29,13 @@
 // drifting from what `createPragmaProvider` would emit today. Closing that
 // second gap needs a boot, which is the app's job and not a unit test's.
 //
-// 🔴 SCHEDULING — READ THIS BEFORE TRUSTING THE GATE. `nx affected` propagates
-// from a changed project to its DEPENDENTS. The app depends on this package,
-// not the reverse, so a pull request that touches only `schema.graphql` marks
-// the app affected and leaves this project's `test` target unscheduled. The
-// edge cannot simply be declared either: an implicit dependency back onto the
-// app would close a cycle, which nx rejects.
-//
-// So this gate runs on every full `bun run test` and on the post-merge
-// workflow, and NOT on a pull request that changes only its subject. That is a
-// real hole, stated rather than papered over. The fix available is to site the
-// gate in the app instead, where nx schedules it — at the cost of putting
-// `@canonical/prism-contract` in the app's dependency list. Nothing here should
-// be read as claiming a CI step exists that closes it.
+// SCHEDULING. The schema lies outside this package, and the app depends on this
+// package rather than the reverse, so nx does not connect the two by itself.
+// The schema is therefore a declared input of this package's `test` task
+// (`nx.targets.test.inputs` in `package.json`): a pull request that changes
+// only `schema.graphql` runs this gate, and a cached result does not outlive
+// the schema it was computed from. An input adds no project dependency, so
+// there is no cycle back onto the app.
 // =============================================================================
 
 import { existsSync, readFileSync } from "node:fs";
