@@ -7,6 +7,7 @@ import {
   it,
   vi,
 } from "vitest";
+import ViewTransitionManager from "../a11y/ViewTransitionManager.js";
 import createMemoryAdapter from "./createMemoryAdapter.js";
 import createRouter from "./createRouter.js";
 import createServerAdapter from "./createServerAdapter.js";
@@ -19,6 +20,7 @@ import type {
   NavigationContext,
   RouteMap,
   RouteMiddleware,
+  RouterAccessibilityOptions,
   RouterContext,
   RouterStore,
   StandardSchemaResult,
@@ -3261,7 +3263,43 @@ describe("createRouter", () => {
       });
     }
 
-    function createDelayedRouter() {
+    /**
+     * Create a document whose transitions run as a browser's do: the update
+     * waits for the next frame, the animation takes 300 ms, and a transition
+     * started meanwhile skips the one before, whose update still runs first.
+     */
+    function createTransitionDocument() {
+      let skipCurrent: (() => void) | undefined;
+
+      return {
+        startViewTransition(update: () => void | Promise<void>) {
+          skipCurrent?.();
+
+          const finished = new Promise<void>((resolve) => {
+            let isUpdated = false;
+            const runUpdate = () => {
+              if (!isUpdated) {
+                isUpdated = true;
+                void update();
+              }
+            };
+
+            setTimeout(runUpdate, 16);
+            setTimeout(resolve, 316);
+            skipCurrent = () => {
+              setTimeout(() => {
+                runUpdate();
+                resolve();
+              }, 0);
+            };
+          });
+
+          return { finished };
+        },
+      };
+    }
+
+    function createDelayedRouter(accessibility?: RouterAccessibilityOptions) {
       const adapter = createMemoryAdapter("/");
       const router = createRouter(
         {
@@ -3292,10 +3330,17 @@ describe("createRouter", () => {
             content: () => "list",
           }),
         },
-        { adapter },
+        { accessibility, adapter },
       );
 
       return { adapter, router };
+    }
+
+    /** Create the same router with view transitions, as a browser has them. */
+    function createTransitioningRouter() {
+      return createDelayedRouter({
+        viewTransition: new ViewTransitionManager(createTransitionDocument()),
+      });
     }
 
     /** Read what a person sees: the address, the page and its status. */
@@ -3366,6 +3411,83 @@ describe("createRouter", () => {
       await vi.advanceTimersByTimeAsync(100);
 
       expect(readScreen(setup)).toEqual(refused);
+    });
+
+    it.each([0, 30, 60, 120, 260, 340, 400])(
+      "keeps the address of a refused search opened %i ms after a redirect, with view transitions",
+      async (delay) => {
+        const setup = createTransitioningRouter();
+
+        setup.router.navigate("legacy");
+        await vi.advanceTimersByTimeAsync(delay);
+        setup.router.navigate("list", { search: { page: "bad" } });
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(readScreen(setup)).toEqual({
+          address: "/list?page=bad",
+          href: "/list?page=bad",
+          navigation: "idle",
+          page: null,
+          status: 400,
+        });
+      },
+    );
+
+    it("stays loading until a view transition shows a refused search", async () => {
+      const setup = createTransitioningRouter();
+
+      setup.router.navigate("slow");
+      setup.router.navigate("list", { search: { page: "bad" } });
+
+      expect(readScreen(setup)).toMatchObject({
+        href: "/",
+        navigation: "loading",
+      });
+
+      await vi.advanceTimersByTimeAsync(16);
+
+      expect(readScreen(setup)).toMatchObject({
+        href: "/list?page=bad",
+        navigation: "idle",
+        status: 400,
+      });
+    });
+
+    it("stays loading while a slow page follows a refused search in a view transition", async () => {
+      const setup = createTransitioningRouter();
+
+      setup.router.navigate("list", { search: { page: "bad" } });
+      setup.router.navigate("slow");
+      await vi.advanceTimersByTimeAsync(20);
+
+      expect(readScreen(setup)).toMatchObject({
+        address: "/slow",
+        navigation: "loading",
+      });
+
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(readScreen(setup)).toEqual({
+        address: "/slow",
+        href: "/slow",
+        navigation: "idle",
+        page: "slow",
+        status: 200,
+      });
+    });
+
+    it("leaves the address alone when a direct load supersedes a redirect", async () => {
+      const setup = createDelayedRouter();
+
+      setup.router.navigate("legacy");
+      await setup.router.load("/fast");
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(readScreen(setup)).toMatchObject({
+        address: "/legacy",
+        href: "/fast",
+        page: "fast",
+      });
     });
 
     it("keeps the address opened after a static redirect to a slow page", async () => {

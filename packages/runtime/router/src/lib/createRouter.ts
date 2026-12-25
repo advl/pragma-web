@@ -906,6 +906,26 @@ export default function createRouter<
     currentAdapter.navigate(href, navigationOptions);
   }
 
+  /** Supersede the load in flight and make the returned one current. */
+  function startLoad(): AbortController {
+    const previousController = activeAbortController;
+    const abortController = new AbortController();
+
+    activeAbortController = abortController;
+    previousController?.abort();
+    store.setNavigationState("loading");
+
+    return abortController;
+  }
+
+  /** Report the router idle, unless a newer load has started since. */
+  function finishLoad(abortController: AbortController): void {
+    if (activeAbortController === abortController) {
+      activeAbortController = null;
+      store.setNavigationState("idle");
+    }
+  }
+
   /**
    * Replace the adapter's address with the one a redirect led to.  A redirect
    * that a newer navigation superseded leaves the address alone: it belongs
@@ -1346,10 +1366,7 @@ export default function createRouter<
       currentMatch = match(url);
     } catch (thrownError) {
       // This address supersedes the load in flight, as a matched one does below.
-      activeAbortController?.abort();
-      activeAbortController = null;
-      store.setNavigationState("idle");
-
+      const abortController = startLoad();
       const status = getErrorStatus(thrownError);
       let result!: RouterLoadResult<TRoutes, TNotFound>;
 
@@ -1362,6 +1379,9 @@ export default function createRouter<
         });
 
         currentLoadResult = result;
+        // Nothing else to wait for: idle as soon as the error is shown, which
+        // a view transition can put off until after this call.
+        finishLoad(abortController);
       });
       scheduleAccessibilityEffects(result, mode);
 
@@ -1385,12 +1405,7 @@ export default function createRouter<
       return redirectedResult;
     }
 
-    const previousController = activeAbortController;
-    const abortController = new AbortController();
-
-    activeAbortController = abortController;
-    previousController?.abort();
-    store.setNavigationState("loading");
+    const abortController = startLoad();
 
     // A control-flow rejection can land while this load is still in flight
     // (an already-settled async hook rejects on the next microtask).  Stash it
@@ -1530,10 +1545,7 @@ export default function createRouter<
 
       return result;
     } finally {
-      if (activeAbortController === abortController) {
-        activeAbortController = null;
-        store.setNavigationState("idle");
-      }
+      finishLoad(abortController);
     }
   };
 
