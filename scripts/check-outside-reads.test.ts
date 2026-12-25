@@ -103,6 +103,59 @@ describe("a file read outside the package", () => {
 	});
 });
 
+describe("an import that does not spell the file's name on disk", () => {
+	test.each([
+		["../../b/src/index.js", "index.ts"],
+		["../../b/src/Frame.js", "Frame.tsx"],
+		["../../b/src/types.js", "types.d.ts"],
+		["../../b/src/Frame.jsx", "Frame.tsx"],
+		["../../b/src/run.mjs", "run.mts"],
+		["../../b/src/run.cjs", "run.cts"],
+		["../../b/src/state.svelte.js", "state.svelte.ts"],
+		["../../b/src/state.svelte", "state.svelte.ts"],
+		["../../b/src/run", "run.ts"],
+		["../../b/src/Frame", "Frame.tsx"],
+		["../../b/src/run", "run.js"],
+	])("%s is reported as %s", async (specifier, file) => {
+		const findings = await check({
+			"packages/a/package.json": manifest("a"),
+			"packages/a/src/a.test.ts": `import "${specifier}";`,
+			"packages/b/package.json": manifest("b"),
+			[`packages/b/src/${file}`]: "",
+		});
+		expect(findings.undeclared.map((read) => read.path)).toEqual([
+			`packages/b/src/${file}`,
+		]);
+	});
+
+	test("is cleared by declaring the file on disk", async () => {
+		expect(
+			await check({
+				"packages/a/package.json": manifest(
+					"a",
+					declares("test", "{workspaceRoot}/packages/b/src/index.ts"),
+				),
+				"packages/a/src/a.test.ts": 'import "../../b/src/index.js";',
+				"packages/b/package.json": manifest("b"),
+				"packages/b/src/index.ts": "",
+			}),
+		).toEqual(none);
+	});
+
+	test("yields to the file that has the name as written", async () => {
+		const findings = await check({
+			"packages/a/package.json": manifest("a"),
+			"packages/a/src/a.test.ts": 'import "../../b/run.js";',
+			"packages/b/package.json": manifest("b"),
+			"packages/b/run.js": "",
+			"packages/b/run.ts": "",
+		});
+		expect(findings.undeclared.map((read) => read.path)).toEqual([
+			"packages/b/run.js",
+		]);
+	});
+});
+
 describe("which files are scanned", () => {
 	const reads = 'import "../../../b/file.ts";';
 	const workspace = {

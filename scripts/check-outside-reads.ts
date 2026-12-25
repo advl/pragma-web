@@ -32,7 +32,10 @@
  * 1. A quoted literal starting with `../` in a test file (`*.test.*`,
  *    `*.tests.*`, `*.test-d.*`) or in a file under `testing/`, `tests/` or
  *    `test/`, when it resolves from that file to an existing path outside the
- *    package. These are held against the `test` target.
+ *    package. An import may name a TypeScript source by its emitted name
+ *    (`index.js` for `index.ts`) or without its extension: when nothing has the
+ *    name as written, the source it stands for is the file read. All of these
+ *    are held against the `test` target.
  * 2. A `../` path in the package's `check` or `test` script, resolved from the
  *    package directory and held against the target of that name.
  *
@@ -51,6 +54,7 @@
  * - Paths joined from separate `".."` segments, and paths in the files a script
  *   runs. `packages/semantics/ds-implementations/scripts/validate-ttl.ts` reads
  *   `data/` that way: only the package's own declaration covers it.
+ * - What a file read outside the package imports in turn.
  * - Glob literals, such as `"../../other/src/*.ts"`: they name no path on disk.
  * - Which files of a directory are read. A directory literal passes as soon as
  *   one input lies beneath it, whatever that input selects.
@@ -150,6 +154,17 @@ const PARENT_LITERAL = /(["'`])((?:\.\.\/)+[^"'`\s]*)\1/g;
 
 /** Matches a JSON key, with its name; a string value; or a brace. */
 const JSON_TOKEN = /("(?:[^"\\]|\\.)*")\s*:|"(?:[^"\\]|\\.)*"|[{}]/g;
+
+/** The extensions of the sources that an emitted extension stands for. */
+const SOURCE_EXTENSIONS: Record<string, string[]> = {
+	".js": [".ts", ".tsx", ".d.ts"],
+	".jsx": [".tsx"],
+	".mjs": [".mts"],
+	".cjs": [".cts"],
+};
+
+/** The extensions an import may leave out. */
+const IMPLIED_EXTENSIONS = [".ts", ".tsx", ".js"];
 
 /** Directory segments skipped when scanning a package for test sources. */
 const SKIP_SEGMENTS = new Set([
@@ -293,9 +308,19 @@ async function readInputs(
 	return inputs;
 }
 
+/** The paths a literal can stand for, in the order they are tried. */
+function toCandidates(path: string): string[] {
+	const extension = posix.extname(path);
+	const sources = SOURCE_EXTENSIONS[extension];
+	if (!sources) return [path, ...IMPLIED_EXTENSIONS.map((ext) => path + ext)];
+	const stem = path.slice(0, -extension.length);
+	return [path, ...sources.map((ext) => stem + ext)];
+}
+
 /**
- * Resolve a `../` literal found in `fromDir`, and return the path when it
- * exists in the repository, outside the package and outside `node_modules`.
+ * Resolve a `../` literal found in `fromDir`, and return the path it stands for
+ * when that exists in the repository, outside the package and outside
+ * `node_modules`.
  */
 async function resolveOutside(
 	rootDir: string,
@@ -308,8 +333,11 @@ async function resolveOutside(
 	const path = joined.replace(/\/$/, "").replace(/^\.$/, "");
 	if (isWithin(path, "..") || isWithin(path, pkgDir)) return undefined;
 	if (path.split("/").includes("node_modules")) return undefined;
-	const stats = await stat(join(rootDir, path)).catch(() => undefined);
-	return stats && { path, isDirectory: stats.isDirectory() };
+	for (const candidate of toCandidates(path)) {
+		const stats = await stat(join(rootDir, candidate)).catch(() => undefined);
+		if (stats) return { path: candidate, isDirectory: stats.isDirectory() };
+	}
+	return undefined;
 }
 
 /** Every path outside the package that its scripts and test sources name. */
