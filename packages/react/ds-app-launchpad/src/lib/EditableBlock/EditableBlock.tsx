@@ -69,6 +69,9 @@ const EditableBlock = <T extends EditElementProps>({
               onBlur={handleBlur}
               onFocus={handleFocus}
               role="button"
+              aria-label={[isEditing ? "Stop editing" : "Edit", title]
+                .filter(Boolean)
+                .join(" ")}
               tabIndex={0}
             />
           )}
