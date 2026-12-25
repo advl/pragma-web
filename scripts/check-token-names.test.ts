@@ -158,15 +158,6 @@ describe("where a property may be declared", () => {
 		},
 	);
 
-	test("an installed @canonical dependency counts", async () => {
-		const { undeclared } = await check({
-			...read,
-			...dependsOn("dependencies"),
-			"packages/a/node_modules/@canonical/b/dist/b.css": ".b { --gap: 1px; }",
-		});
-		expect(undeclared).toEqual([]);
-	});
-
 	test.each<[string, Record<string, string>]>([
 		[
 			"an unrelated package",
@@ -181,6 +172,14 @@ describe("where a property may be declared", () => {
 				...dependsOn("devDependencies"),
 				"packages/b/package.json": manifest("@canonical/b"),
 				"packages/b/src/b.css": ".b { --gap: 1px; }",
+			},
+		],
+		[
+			"an installed package other than the design tokens",
+			{
+				...dependsOn("dependencies"),
+				"packages/a/node_modules/@canonical/b/dist/b.css":
+					".b { --gap: 1px; }",
 			},
 		],
 		["a story", { "packages/a/src/A.stories.tsx": 'const a = "--gap";' }],

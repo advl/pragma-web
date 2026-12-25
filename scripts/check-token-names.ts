@@ -17,11 +17,12 @@
  * -----------------------
  * For a package: `--x:` and `@property --x` in its stylesheets, and "--x"
  * strings, inline `--x:` text and Svelte `style:--x` directives in its scripts
- * and components; the same in its workspace `dependencies` and
- * `peerDependencies`, transitively; and the stylesheets of the @canonical
- * packages any of those installs from the registry. @canonical/styles, and
- * through it @canonical/design-tokens, always counts, since every page loads
- * it. `devDependencies` do not count: a consumer never receives them.
+ * and components; and the same in its workspace `dependencies` and
+ * `peerDependencies`, transitively. @canonical/styles, and through it the
+ * installed @canonical/design-tokens, always counts, since every page loads
+ * it. `devDependencies` do not count: a consumer never receives them. No other
+ * installed package counts: an old release still declares the names that were
+ * since renamed, whether or not the stylesheet declaring them is loaded.
  *
  * What it deliberately does NOT do
  * --------------------------------
@@ -68,7 +69,7 @@ export interface StylePackage {
 	name: string;
 	/** The names in its `dependencies` and `peerDependencies`. */
 	dependencies: string[];
-	/** Declared by the package or by an @canonical package it installs. */
+	/** Declared by the package, or by the design tokens where it installs them. */
 	declared: Set<string>;
 	reads: PropertyRead[];
 }
@@ -383,8 +384,8 @@ async function findInstalled(
 	}
 }
 
-/** Read the properties an installed package's stylesheets declare. */
-async function loadInstalled(dir: string): Promise<Set<string>> {
+/** Read the properties the installed design tokens declare. */
+async function loadDesignTokens(dir: string): Promise<Set<string>> {
 	const declared = new Set<string>();
 	for await (const rel of new Bun.Glob("**/*.css").scan({ cwd: dir })) {
 		if (rel.split(/[\\/]/).includes("node_modules")) continue;
@@ -425,12 +426,8 @@ export async function loadStylePackages(
 			manifests.set(file.slice(0, -"/package.json".length), manifest);
 		}
 	}
-	const workspaceNames = new Set(
-		[...manifests.values()].map((manifest) => manifest.name),
-	);
 
-	const installed = new Map<string, Set<string>>();
-	let tokenCount = 0;
+	const tokens = new Map<string, Set<string>>();
 	const packages: StylePackage[] = [];
 	for (const [dir, manifest] of [...manifests].sort(([a], [b]) =>
 		a < b ? -1 : 1,
@@ -468,15 +465,14 @@ export async function loadStylePackages(
 			...(manifest.dependencies as object | undefined),
 			...(manifest.peerDependencies as object | undefined),
 		});
-		for (const name of dependencies) {
-			if (!name.startsWith("@canonical/") || workspaceNames.has(name)) continue;
-			const installedDir = await findInstalled(pkgDir, name);
-			if (installedDir === undefined) continue;
-			const names =
-				installed.get(installedDir) ?? (await loadInstalled(installedDir));
-			installed.set(installedDir, names);
-			if (name === DESIGN_TOKENS) tokenCount += names.size;
-			for (const property of names) declared.add(property);
+		if (dependencies.includes(DESIGN_TOKENS)) {
+			const tokensDir = await findInstalled(pkgDir, DESIGN_TOKENS);
+			if (tokensDir !== undefined) {
+				const names =
+					tokens.get(tokensDir) ?? (await loadDesignTokens(tokensDir));
+				tokens.set(tokensDir, names);
+				for (const name of names) declared.add(name);
+			}
 		}
 
 		packages.push({
@@ -487,7 +483,7 @@ export async function loadStylePackages(
 		});
 	}
 
-	if (tokenCount === 0) {
+	if ([...tokens.values()].every((names) => names.size === 0)) {
 		throw new Error(
 			`No stylesheet of ${DESIGN_TOKENS} found; run bun install first.`,
 		);
