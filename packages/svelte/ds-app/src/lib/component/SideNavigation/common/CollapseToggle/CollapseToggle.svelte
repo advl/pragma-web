@@ -9,8 +9,8 @@ region it toggles. The `<button>`'s own `aria-label` carries the
 "Collapse/Expand navigation" text.
 
 React wraps the button in a Tooltip naming the action ("Collapse"/"Expand")
-after a 1s hover. The Svelte design system has no Tooltip yet: this keeps the
-Tooltip's wrapper markup and gives the button the same accessible
+after a 1s hover. This component does not use the Svelte Tooltip yet: it keeps
+the Tooltip's wrapper markup and gives the button the same accessible
 description through a hidden element, but shows no tooltip.
 -->
 
@@ -27,6 +27,7 @@ description through a hidden element, but shows no tooltip.
     expanded = true,
     messages: messagesProp,
     "aria-label": ariaLabel,
+    "aria-describedby": ariaDescribedBy,
     ...rest
   }: CollapseToggleProps = $props();
 
@@ -42,6 +43,7 @@ description through a hidden element, but shows no tooltip.
 			aria-label={ariaLabel ??
 				(expanded ? messages.collapseNavigation() : messages.expandNavigation())}
 			{...rest}
+			aria-describedby={[ariaDescribedBy, descriptionId].filter(Boolean).join(" ")}
 			type="button"
 		>
 			<!-- Desktop: an icon. Below the small breakpoint (<620px), a text
