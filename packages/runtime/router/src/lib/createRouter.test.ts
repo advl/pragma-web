@@ -3319,6 +3319,22 @@ describe("createRouter", () => {
             url: "/guarded",
             content: delayedContent("guarded", 30, () => redirect("/login")),
           }),
+          expiring: route({
+            url: "/expiring",
+            content: () => "expiring",
+            warm: async () => {
+              await new Promise((resolve) => setTimeout(resolve, 20));
+              redirect("/login");
+            },
+          }),
+          missing: route({
+            url: "/missing",
+            content: () => "missing",
+            warm: async () => {
+              await new Promise((resolve) => setTimeout(resolve, 20));
+              throw new StatusResponse(404);
+            },
+          }),
           login: route({ url: "/login", content: () => "login" }),
           list: route({
             url: "/list",
@@ -3537,6 +3553,75 @@ describe("createRouter", () => {
         href: "/fast",
         navigation: "idle",
         page: "fast",
+        status: 200,
+      });
+    });
+
+    it.each([
+      { left: "expiring", outcome: "redirect", isWarmed: false },
+      { left: "expiring", outcome: "redirect", isWarmed: true },
+      { left: "missing", outcome: "status", isWarmed: false },
+      { left: "missing", outcome: "status", isWarmed: true },
+    ] as const)(
+      "drops the late $outcome of a page left for a slow one (warmed before: $isWarmed)",
+      async ({ left, isWarmed }) => {
+        const setup = createDelayedRouter();
+
+        if (isWarmed) {
+          await setup.router.warm(left);
+        }
+
+        setup.router.navigate(left);
+        await vi.advanceTimersByTimeAsync(10);
+
+        expect(readScreen(setup)).toMatchObject({
+          navigation: "idle",
+          page: left,
+        });
+
+        setup.router.navigate("slow");
+        await vi.advanceTimersByTimeAsync(15);
+
+        // The outcome has arrived; the slow page has not.
+        expect(readScreen(setup)).toEqual({
+          address: "/slow",
+          href: `/${left}`,
+          navigation: "loading",
+          page: left,
+          status: 200,
+        });
+
+        await vi.advanceTimersByTimeAsync(100);
+
+        expect(readScreen(setup)).toEqual({
+          address: "/slow",
+          href: "/slow",
+          navigation: "idle",
+          page: "slow",
+          status: 200,
+        });
+      },
+    );
+
+    it("follows a late redirect of a warmed page whose view transition still runs", async () => {
+      const setup = createTransitioningRouter();
+
+      await setup.router.warm("expiring");
+      setup.router.navigate("expiring");
+      await vi.advanceTimersByTimeAsync(18);
+
+      expect(readScreen(setup)).toMatchObject({
+        navigation: "loading",
+        page: "expiring",
+      });
+
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(readScreen(setup)).toEqual({
+        address: "/login",
+        href: "/login",
+        navigation: "idle",
+        page: "login",
         status: 200,
       });
     });

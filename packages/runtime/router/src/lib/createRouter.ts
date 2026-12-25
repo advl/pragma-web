@@ -674,6 +674,8 @@ export default function createRouter<
   ) as Array<[RouteName<TRoutes>, RouteOf<TRoutes, RouteName<TRoutes>>]>;
 
   let activeAbortController: AbortController | null = null;
+  /** The address of the load in flight, or null when the router is idle. */
+  let activeLoadHref: string | null = null;
   let currentLoadResult: RouterLoadResult<TRoutes, TNotFound> | null = null;
   let hydratedHref: string | null = null;
   let ignoredAdapterHref: string | null = null;
@@ -906,12 +908,13 @@ export default function createRouter<
     currentAdapter.navigate(href, navigationOptions);
   }
 
-  /** Supersede the load in flight and make the returned one current. */
-  function startLoad(): AbortController {
+  /** Supersede the load in flight with one of `href`, and make it current. */
+  function startLoad(href: string): AbortController {
     const previousController = activeAbortController;
     const abortController = new AbortController();
 
     activeAbortController = abortController;
+    activeLoadHref = href;
     previousController?.abort();
     store.setNavigationState("loading");
 
@@ -922,8 +925,20 @@ export default function createRouter<
   function finishLoad(abortController: AbortController): void {
     if (activeAbortController === abortController) {
       activeAbortController = null;
+      activeLoadHref = null;
       store.setNavigationState("idle");
     }
+  }
+
+  /**
+   * Whether the router shows this address and is not loading another one.
+   * Once it is, the person has left the page, even while they still see it.
+   */
+  function isCurrentAddress(href: string): boolean {
+    return (
+      store.getState().location.href === href &&
+      (activeLoadHref === null || activeLoadHref === href)
+    );
   }
 
   /**
@@ -985,10 +1000,7 @@ export default function createRouter<
       mode: NavigationMode;
     },
   ): void {
-    if (
-      context.signal.aborted ||
-      store.getState().location.href !== toHref(context.url)
-    ) {
+    if (context.signal.aborted || !isCurrentAddress(toHref(context.url))) {
       return;
     }
 
@@ -1045,7 +1057,7 @@ export default function createRouter<
         return;
       }
 
-      if (store.getState().location.href === context.href) {
+      if (isCurrentAddress(context.href)) {
         void performLoad(
           thrownError.to,
           context.redirectDepth + 1,
@@ -1070,7 +1082,7 @@ export default function createRouter<
       return;
     }
 
-    if (store.getState().location.href === context.href) {
+    if (isCurrentAddress(context.href)) {
       currentLoadResult = createLoadResult<TRoutes, TNotFound>({
         error: thrownError,
         location: store.commit(context.url, context.currentMatch, status)
@@ -1366,7 +1378,7 @@ export default function createRouter<
       currentMatch = match(url);
     } catch (thrownError) {
       // This address supersedes the load in flight, as a matched one does below.
-      const abortController = startLoad();
+      const abortController = startLoad(href);
       const status = getErrorStatus(thrownError);
       let result!: RouterLoadResult<TRoutes, TNotFound>;
 
@@ -1405,7 +1417,7 @@ export default function createRouter<
       return redirectedResult;
     }
 
-    const abortController = startLoad();
+    const abortController = startLoad(href);
 
     // A control-flow rejection can land while this load is still in flight
     // (an already-settled async hook rejects on the next microtask).  Stash it
