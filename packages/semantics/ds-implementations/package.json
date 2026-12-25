@@ -29,10 +29,6 @@
     "test": "bun run check:ttl && bun test ../../../scripts/collect-implementations.test.ts",
     "prepack": "rm -rf data && cp -r ../../../data data"
   },
-  "devDependencies": {
-    "n3": "^2.0.1",
-    "tinyglobby": "^0.2.14"
-  },
   "nx": {
     "targets": {
       "check": {
@@ -54,5 +50,9 @@
         ]
       }
     }
+  },
+  "devDependencies": {
+    "n3": "^2.0.1",
+    "tinyglobby": "^0.2.14"
   }
 }
