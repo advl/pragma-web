@@ -133,6 +133,21 @@ describe.runIf(server.browser === "chromium")("in forced colours", () => {
       () => render(RichChoices, { ...group, value: [] }),
       () => render(RichChoices, { ...group, value: ["a"] }),
     ],
+    [
+      "a disabled rich choice card off from on",
+      () => render(RichChoices, { ...group, disabled: true, value: [] }),
+      () => render(RichChoices, { ...group, disabled: true, value: ["a"] }),
+    ],
+    [
+      "a rich choice card that is off enabled from disabled",
+      () => render(RichChoices, { ...group, value: [] }),
+      () => render(RichChoices, { ...group, disabled: true, value: [] }),
+    ],
+    [
+      "a rich choice card that is on enabled from disabled",
+      () => render(RichChoices, { ...group, value: ["a"] }),
+      () => render(RichChoices, { ...group, disabled: true, value: ["a"] }),
+    ],
   ])("tells %s", async (_, renderOne, renderOther) => {
     const picture = await takePicture(renderOne);
     expect(
