@@ -132,4 +132,23 @@
       }
     }
   }
+
+  /* Under forced colours the fill and the glyph's paint are both replaced by the
+   * page's background, so on, off and mixed look the same. The browser's own
+   * checkbox draws every state in the reader's palette. It has no focus outline
+   * of its own here, because the rule above removes it. */
+  @media (forced-colors: active) {
+    .ds.form-checkbox {
+      appearance: auto;
+
+      &::before {
+        content: none;
+      }
+
+      &:focus-visible {
+        outline: var(--dimension-stroke-thickness-large) solid Highlight;
+        outline-offset: 1px;
+      }
+    }
+  }
 }
