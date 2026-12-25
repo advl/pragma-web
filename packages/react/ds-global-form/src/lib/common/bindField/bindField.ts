@@ -174,6 +174,11 @@ export default function bindField<P extends FieldBindingProps>(
           ? inputRef.current.value
           : get(control._defaultValues, name, rules.value);
       const startProps = getStartProps(start, rest, options.checkable);
+      const { checked, defaultChecked }: Record<string, unknown> = rest;
+      const isFormBox =
+        options.checkable &&
+        checked === undefined &&
+        defaultChecked === undefined;
       const props: Record<string, unknown> = { ...rest, ...startProps };
       const rendered = startProps.defaultChecked ?? startProps.defaultValue;
       const renderedRef = useRef(rendered);
@@ -195,18 +200,21 @@ export default function bindField<P extends FieldBindingProps>(
             registered.ref(node);
             return;
           }
-          if (!node || !startProps.defaultChecked) {
+          if (!node || !isFormBox) {
             registered.ref(node);
             return;
           }
           // While a box has `defaultChecked`, RHF reads the box instead of
           // writing the form's value to it, so `reset(values)` would leave it
-          // as the user left it.
+          // as the user left it. React leaves `defaultChecked` on a box that
+          // no longer has a starting value, so clear it there too.
           node.defaultChecked = false;
           registered.ref(node);
           // A native reset ticks the box again. RHF never writes to a disabled
           // box that has `defaultChecked`, so that one goes without.
-          if (!node.disabled) node.defaultChecked = true;
+          if (startProps.defaultChecked && !node.disabled) {
+            node.defaultChecked = true;
+          }
         },
       });
     };

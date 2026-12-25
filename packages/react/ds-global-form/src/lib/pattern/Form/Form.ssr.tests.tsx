@@ -385,6 +385,36 @@ describe("Form hydration", () => {
       expect(methods.getValues("plan")).toBe("a");
     });
 
+    it("leaves a box unticked once reset(values) drops its value", () => {
+      const container = hydrate(
+        <Host formProps={{ defaultValues: { text: "one", on: true } }}>
+          {inputs}
+        </Host>,
+      );
+      fireEvent.click(control(container, "on"));
+      act(() => methods.reset({ text: "two" }));
+      act(() => methods.reset());
+      expect(control(container, "on").checked).toBe(false);
+      expect(methods.getValues("on")).toBe(false);
+
+      nativeReset(container);
+      expect(control(container, "on").checked).toBe(false);
+    });
+
+    it("writes reset(values, { keepDefaultValues }) to a box that lost its starting value", () => {
+      const container = hydrate(
+        <Host formProps={{ defaultValues: { text: "one", on: true } }}>
+          {inputs}
+        </Host>,
+      );
+      act(() => methods.reset({ text: "two" }));
+      act(() =>
+        methods.reset({ text: "two", on: false }, { keepDefaultValues: true }),
+      );
+      expect(control(container, "on").checked).toBe(false);
+      expect(methods.getValues("on")).toBe(false);
+    });
+
     it("selects the starting value among options that arrive later", () => {
       const ui = (isLoaded: boolean) => (
         <Host formProps={{ defaultValues: { plan: "b" } }}>
@@ -503,6 +533,28 @@ describe("Form hydration", () => {
       { key: "k2", text: "two", on: false },
       { key: "k3", text: "three", on: true },
     ]);
+  });
+
+  it("blanks a whole row, its box too, on a second reset()", () => {
+    const Rows = () =>
+      useFieldArray({ name: "rows" }).fields.map(({ id }, index) => (
+        <div key={id}>
+          <Field inputType="text" name={`rows.${index}.text`} label="Text" />
+          <Field inputType="checkbox" name={`rows.${index}.on`} label="On" />
+        </div>
+      ));
+    const container = hydrate(
+      <Host
+        formProps={{ defaultValues: { rows: [{ text: "one", on: true }] } }}
+      >
+        <Rows />
+      </Host>,
+    );
+    act(() => methods.reset());
+    // The rows of the first reset() unregistered, which dropped their values.
+    act(() => methods.reset());
+    expect(readEntries(container)).toEqual([["rows.0.text", ""]]);
+    expect(methods.getValues("rows")).toEqual([{ text: "", on: false }]);
   });
 
   it("keeps the ticked box of a caller's `defaultChecked`", () => {
