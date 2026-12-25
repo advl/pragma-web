@@ -50,6 +50,8 @@ The pipeline uses several tools, each chosen for specific reasons.
 
 **Nx** provides task orchestration and caching. When you run `bun run build`, Nx determines the dependency graph between packages and builds them in the correct order. When you run the same command again, Nx skips packages that haven't changed. The `setup-env` action persists the Nx cache across CI runs using `actions/cache`, so this caching benefits CI as well as local development — subsequent jobs within the same PR and across PRs on the same branch reuse prior build outputs.
 
+A few files at the root are inputs of every task: `.bun-version` and everything in `patches/`, listed as `sharedGlobals` in `nx.json`. Changing one runs every project and reuses no earlier result. `bun run check:shared-inputs`, which every pull request runs, holds this; a new root file that every task depends on belongs in `sharedGlobals`.
+
 **Bun** handles package management. It resolves workspace dependencies, installs packages, and runs scripts. Bun is significantly faster than npm or yarn for these operations. However, Bun does not yet fully support all Node.js APIs that Storybook and Lerna require.
 
 **Node.js** runs Storybook and Lerna. The pipeline installs both Bun and Node, using Bun for package management and Node for tools that require fuller Node.js compatibility. The build matrix tests against Node 24 (LTS) and Node 26 (current) to catch compatibility issues.

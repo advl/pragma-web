@@ -2,13 +2,22 @@
   "cli": {
     "packageManager": "bun"
   },
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "sharedGlobals": [
+      "{workspaceRoot}/.bun-version",
+      "{workspaceRoot}/patches/**/*"
+    ]
+  },
   "targetDefaults": {
     "build": {
       "dependsOn": ["^build"],
+      "inputs": ["default", "^default"],
       "cache": true
     },
     "build:all": {
       "dependsOn": ["^build:all"],
+      "inputs": ["default", "^default"],
       "outputs": [
         "{projectRoot}/dist",
         "{projectRoot}/build",
@@ -18,19 +27,23 @@
     },
     "build:storybook": {
       "dependsOn": ["^build:storybook"],
+      "inputs": ["default", "^default"],
       "outputs": ["{projectRoot}/storybook-static"],
       "cache": true
     },
     "check": {
       "dependsOn": ["^check", "^build"],
+      "inputs": ["default", "^default"],
       "cache": true
     },
     "check:fix": {
       "dependsOn": ["^check:fix", "^build"],
+      "inputs": ["default", "^default"],
       "cache": true
     },
     "test": {
       "dependsOn": ["^build"],
+      "inputs": ["default", "^default"],
       "cache": true
     }
   }
