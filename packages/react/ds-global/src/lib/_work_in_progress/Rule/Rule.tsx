@@ -7,7 +7,7 @@ const componentCssClassName = "ds rule";
 /**
  * A component that separates content into logical groups.
  * @TODO implement fixed-width behavior after implementation of the Grid
- * @implements ds:site.component.rule
+ * @implements ds:sites.component.rule
  */
 const Rule = ({ className, ...props }: RuleProps): React.ReactElement => {
   return (

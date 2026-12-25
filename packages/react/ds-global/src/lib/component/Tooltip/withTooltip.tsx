@@ -41,6 +41,6 @@ const withTooltip = <TProps extends object>(
 };
 
 /**
- * @implements ds:global.component.tooltip_wrapper
+ * @implements ds:global.component.wrapper_tooltip
  */
 export default withTooltip;

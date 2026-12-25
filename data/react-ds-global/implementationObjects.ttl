@@ -3,7 +3,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
 @prefix ds: <https://ds.canonical.com/>.
 
-ds:implementation.library.react-ds-global ds:hasImplementation ds:implementation.react-ds-global.global.component.accordion, ds:implementation.react-ds-global.global.component.announcement, ds:implementation.react-ds-global.global.component.badge, ds:implementation.react-ds-global.global.component.breadcrumbs, ds:implementation.react-ds-global.global.component.button, ds:implementation.react-ds-global.global.component.card, ds:implementation.react-ds-global.global.component.chip, ds:implementation.react-ds-global.global.component.contextual_menu, ds:implementation.react-ds-global.global.component.icon, ds:implementation.react-ds-global.global.component.inline_code, ds:implementation.react-ds-global.global.component.keyboard_key, ds:implementation.react-ds-global.global.component.label, ds:implementation.react-ds-global.global.component.link, ds:implementation.react-ds-global.global.component.popover, ds:implementation.react-ds-global.global.component.tabs, ds:implementation.react-ds-global.global.component.tile, ds:implementation.react-ds-global.global.component.tooltip, ds:implementation.react-ds-global.global.component.tooltip_wrapper, ds:implementation.react-ds-global.global.group.cards, ds:implementation.react-ds-global.global.group.keyboard_keys, ds:implementation.react-ds-global.global.pattern.modal, ds:implementation.react-ds-global.global.pattern.skip_link, ds:implementation.react-ds-global.global.pattern.timeline, ds:implementation.react-ds-global.global.subcomponent.accordion-item, ds:implementation.react-ds-global.global.subcomponent.breadcrumbs-item, ds:implementation.react-ds-global.global.subcomponent.card-content, ds:implementation.react-ds-global.global.subcomponent.card-footer, ds:implementation.react-ds-global.global.subcomponent.card-header, ds:implementation.react-ds-global.global.subcomponent.card-image, ds:implementation.react-ds-global.global.subcomponent.contextual-menu-item, ds:implementation.react-ds-global.global.subcomponent.modal-content, ds:implementation.react-ds-global.global.subcomponent.modal-footer, ds:implementation.react-ds-global.global.subcomponent.modal-header, ds:implementation.react-ds-global.global.subcomponent.spinner, ds:implementation.react-ds-global.global.subcomponent.tile-content, ds:implementation.react-ds-global.global.subcomponent.tile-header, ds:implementation.react-ds-global.global.subcomponent.timeline-content, ds:implementation.react-ds-global.global.subcomponent.timeline-event, ds:implementation.react-ds-global.site.component.rule, ds:implementation.react-ds-global.site.component.section.
+ds:implementation.library.react-ds-global ds:hasImplementation ds:implementation.react-ds-global.global.component.accordion, ds:implementation.react-ds-global.global.component.announcement, ds:implementation.react-ds-global.global.component.badge, ds:implementation.react-ds-global.global.component.breadcrumbs, ds:implementation.react-ds-global.global.component.button, ds:implementation.react-ds-global.global.component.card, ds:implementation.react-ds-global.global.component.chip, ds:implementation.react-ds-global.global.component.contextual_menu, ds:implementation.react-ds-global.global.component.icon, ds:implementation.react-ds-global.global.component.inline_code, ds:implementation.react-ds-global.global.component.keyboard_key, ds:implementation.react-ds-global.global.component.label, ds:implementation.react-ds-global.global.component.link, ds:implementation.react-ds-global.global.component.popover, ds:implementation.react-ds-global.global.component.tabs, ds:implementation.react-ds-global.global.component.tile, ds:implementation.react-ds-global.global.component.tooltip, ds:implementation.react-ds-global.global.component.wrapper_tooltip, ds:implementation.react-ds-global.global.group.cards, ds:implementation.react-ds-global.global.group.keyboard_keys, ds:implementation.react-ds-global.global.pattern.modal, ds:implementation.react-ds-global.global.pattern.skip_link, ds:implementation.react-ds-global.global.pattern.timeline, ds:implementation.react-ds-global.global.subcomponent.accordion-item, ds:implementation.react-ds-global.global.subcomponent.breadcrumbs-item, ds:implementation.react-ds-global.global.subcomponent.card-content, ds:implementation.react-ds-global.global.subcomponent.card-footer, ds:implementation.react-ds-global.global.subcomponent.card-header, ds:implementation.react-ds-global.global.subcomponent.card-image, ds:implementation.react-ds-global.global.subcomponent.contextual_menu-item, ds:implementation.react-ds-global.global.subcomponent.modal-content, ds:implementation.react-ds-global.global.subcomponent.modal-footer, ds:implementation.react-ds-global.global.subcomponent.modal-header, ds:implementation.react-ds-global.global.subcomponent.spinner, ds:implementation.react-ds-global.global.subcomponent.tile-content, ds:implementation.react-ds-global.global.subcomponent.tile-header, ds:implementation.react-ds-global.global.subcomponent.timeline-content, ds:implementation.react-ds-global.global.subcomponent.timeline-event, ds:implementation.react-ds-global.sites.component.rule, ds:implementation.react-ds-global.sites.component.section.
 ds:implementation.react-ds-global.global.component.accordion a ds:ImplementationObject;
     ds:implementsBlock ds:global.component.accordion;
     ds:headLink "https://github.com/canonical/pragma-web/blob/main/packages/react/ds-global/src/lib/component/Accordion/Accordion.tsx";
@@ -89,8 +89,8 @@ ds:implementation.react-ds-global.global.component.tooltip a ds:ImplementationOb
     ds:headLink "https://github.com/canonical/pragma-web/blob/main/packages/react/ds-global/src/lib/component/Tooltip/Tooltip.tsx";
     ds:importStatement "import { Tooltip } from \"@canonical/react-ds-global\";";
     ds:versionedLink "https://github.com/canonical/pragma-web/blob/v0.54.0/packages/react/ds-global/src/lib/component/Tooltip/Tooltip.tsx".
-ds:implementation.react-ds-global.global.component.tooltip_wrapper a ds:ImplementationObject;
-    ds:implementsBlock ds:global.component.tooltip_wrapper;
+ds:implementation.react-ds-global.global.component.wrapper_tooltip a ds:ImplementationObject;
+    ds:implementsBlock ds:global.component.wrapper_tooltip;
     ds:headLink "https://github.com/canonical/pragma-web/blob/main/packages/react/ds-global/src/lib/component/Tooltip/withTooltip.tsx";
     ds:importStatement "import { withTooltip } from \"@canonical/react-ds-global\";";
     ds:versionedLink "https://github.com/canonical/pragma-web/blob/v0.54.0/packages/react/ds-global/src/lib/component/Tooltip/withTooltip.tsx".
@@ -143,8 +143,8 @@ ds:implementation.react-ds-global.global.subcomponent.card-image a ds:Implementa
     ds:implementsBlock ds:global.subcomponent.card-image;
     ds:headLink "https://github.com/canonical/pragma-web/blob/main/packages/react/ds-global/src/lib/component/Card/common/Image/Image.tsx";
     ds:versionedLink "https://github.com/canonical/pragma-web/blob/v0.54.0/packages/react/ds-global/src/lib/component/Card/common/Image/Image.tsx".
-ds:implementation.react-ds-global.global.subcomponent.contextual-menu-item a ds:ImplementationObject;
-    ds:implementsBlock ds:global.subcomponent.contextual-menu-item;
+ds:implementation.react-ds-global.global.subcomponent.contextual_menu-item a ds:ImplementationObject;
+    ds:implementsBlock ds:global.subcomponent.contextual_menu-item;
     ds:headLink "https://github.com/canonical/pragma-web/blob/main/packages/react/ds-global/src/lib/component/ContextualMenu/common/Item/Item.tsx";
     ds:versionedLink "https://github.com/canonical/pragma-web/blob/v0.54.0/packages/react/ds-global/src/lib/component/ContextualMenu/common/Item/Item.tsx".
 ds:implementation.react-ds-global.global.subcomponent.modal-content a ds:ImplementationObject;
@@ -180,13 +180,13 @@ ds:implementation.react-ds-global.global.subcomponent.timeline-event a ds:Implem
     ds:implementsBlock ds:global.subcomponent.timeline-event;
     ds:headLink "https://github.com/canonical/pragma-web/blob/main/packages/react/ds-global/src/lib/pattern/Timeline/common/Event/Event.tsx";
     ds:versionedLink "https://github.com/canonical/pragma-web/blob/v0.54.0/packages/react/ds-global/src/lib/pattern/Timeline/common/Event/Event.tsx".
-ds:implementation.react-ds-global.site.component.rule a ds:ImplementationObject;
-    ds:implementsBlock ds:site.component.rule;
+ds:implementation.react-ds-global.sites.component.rule a ds:ImplementationObject;
+    ds:implementsBlock ds:sites.component.rule;
     ds:headLink "https://github.com/canonical/pragma-web/blob/main/packages/react/ds-global/src/lib/_work_in_progress/Rule/Rule.tsx";
     ds:importStatement "import { Rule } from \"@canonical/react-ds-global\";";
     ds:versionedLink "https://github.com/canonical/pragma-web/blob/v0.54.0/packages/react/ds-global/src/lib/_work_in_progress/Rule/Rule.tsx".
-ds:implementation.react-ds-global.site.component.section a ds:ImplementationObject;
-    ds:implementsBlock ds:site.component.section;
+ds:implementation.react-ds-global.sites.component.section a ds:ImplementationObject;
+    ds:implementsBlock ds:sites.component.section;
     ds:headLink "https://github.com/canonical/pragma-web/blob/main/packages/react/ds-global/src/lib/_work_in_progress/Section/Section.tsx";
     ds:importStatement "import { Section } from \"@canonical/react-ds-global\";";
     ds:versionedLink "https://github.com/canonical/pragma-web/blob/v0.54.0/packages/react/ds-global/src/lib/_work_in_progress/Section/Section.tsx".

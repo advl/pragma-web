@@ -218,5 +218,5 @@ The tooltip enables "chaining" while it is visible, including during its `deacti
 </TooltipEngine>
 ```
 
-@implements ds:global.component.tooltip_wrapper
+@implements ds:global.component.wrapper_tooltip
 -->
