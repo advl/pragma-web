@@ -213,6 +213,12 @@ jobs:
       - name: Check that every package type-checks its test files
         run: bun run check:test-exclusions
 
+      - name: Test the private link guard
+        run: bun run check:private-links:test
+
+      - name: Check that no file links to a private host
+        run: bun run check:private-links
+
   # The check to require in branch protection. It runs whatever happened above and
   # passes only when every job it needs succeeded: a failed, cancelled or
   # skipped need fails it, as GitHub would otherwise count a gate skipped
