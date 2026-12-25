@@ -3,8 +3,8 @@
  * Outside-read guard
  *
  * Fails when a workspace package's tests read a file outside the package that
- * its Nx task does not know about, or when a package declares such a file and
- * it no longer exists.
+ * its Nx task does not know about, when a package declares such a file and it no
+ * longer exists, or when a package's manifest repeats a key.
  *
  * Why this exists
  * ---------------
@@ -39,6 +39,12 @@
  * A read passes when it lies in a workspace dependency, direct or transitive,
  * since Nx hashes those already, or when a `{workspaceRoot}/` input of the same
  * target matches it.
+ *
+ * Repeated keys
+ * -------------
+ * JSON keeps the last value of a repeated key and drops the others silently.
+ * When two branches each add an `nx` block at a different place in a manifest,
+ * Git merges both without a conflict, and the inputs of the first are lost.
  *
  * What it does not see
  * --------------------
@@ -93,10 +99,20 @@ export interface PackageReads {
 	/** Repo-relative path to `package.json`. */
 	file: string;
 	name: string;
+	/** Paths of the keys the manifest repeats, such as `nx.targets.test`. */
+	repeatedKeys: string[];
 	/** Names of every direct dependency, workspace sibling or not. */
 	dependencies: string[];
 	inputs: DeclaredInput[];
 	reads: OutsideRead[];
+}
+
+/** A key that a manifest gives more than once in the same object. */
+export interface RepeatedKey {
+	file: string;
+	name: string;
+	/** Path of the key, such as `nx.targets.test`. */
+	key: string;
 }
 
 /** An outside read that no input of its target covers. */
@@ -115,6 +131,7 @@ export interface StaleInput {
 
 /** Everything the guard reports. */
 export interface OutsideReadFindings {
+	repeated: RepeatedKey[];
 	undeclared: UndeclaredRead[];
 	stale: StaleInput[];
 }
@@ -130,6 +147,9 @@ const TEST_SOURCE = /\.(?:tests?|test-d)\.[^/]+$|(?:^|\/)(?:testing|tests?)\//;
 
 /** Matches a quoted literal that starts with `../`. */
 const PARENT_LITERAL = /(["'`])((?:\.\.\/)+[^"'`\s]*)\1/g;
+
+/** Matches a JSON key, with its name; a string value; or a brace. */
+const JSON_TOKEN = /("(?:[^"\\]|\\.)*")\s*:|"(?:[^"\\]|\\.)*"|[{}]/g;
 
 /** Directory segments skipped when scanning a package for test sources. */
 const SKIP_SEGMENTS = new Set([
@@ -150,6 +170,27 @@ const SKIP_SEGMENTS = new Set([
 /** Whether `path` is `dir` or lies beneath it. */
 function isWithin(path: string, dir: string): boolean {
 	return path === dir || path.startsWith(`${dir}/`);
+}
+
+/** The paths of the keys given more than once in the same object of `json`. */
+function findRepeatedKeys(json: string): string[] {
+	const repeated = new Set<string>();
+	const open: { path: string; keys: Set<string> }[] = [];
+	let path = "";
+	for (const [token, key] of json.matchAll(JSON_TOKEN)) {
+		const object = open.at(-1);
+		if (token === "{") {
+			open.push({ path, keys: new Set() });
+		} else if (token === "}") {
+			path = open.pop()?.path ?? "";
+		} else if (key && object) {
+			const name: string = JSON.parse(key);
+			path = object.path ? `${object.path}.${name}` : name;
+			if (object.keys.has(name)) repeated.add(path);
+			object.keys.add(name);
+		}
+	}
+	return [...repeated];
 }
 
 /** The directories of a package's workspace dependencies, transitive included. */
@@ -180,18 +221,20 @@ function covers(input: DeclaredInput, read: OutsideRead): boolean {
 }
 
 /**
- * Pure core: given each package's dependencies, declared inputs and outside
- * reads, return the reads Nx does not know about and the inputs that match no
- * file.
+ * Pure core: given each package's manifest keys, dependencies, inputs and outside
+ * reads, return the reads Nx does not know about, the inputs that match no file
+ * and the keys the manifests repeat.
  */
 export function findOutsideReads(
 	packages: readonly PackageReads[],
 ): OutsideReadFindings {
 	const byName = new Map(packages.map((pkg) => [pkg.name, pkg]));
+	const repeated: RepeatedKey[] = [];
 	const undeclared: UndeclaredRead[] = [];
 	const stale: StaleInput[] = [];
 	for (const pkg of packages) {
 		const { file, name } = pkg;
+		for (const key of pkg.repeatedKeys) repeated.push({ file, name, key });
 		const dirs = dependencyDirs(pkg, byName);
 		for (const read of pkg.reads) {
 			if (dirs.some((dir) => isWithin(read.path, dir))) continue;
@@ -202,7 +245,7 @@ export function findOutsideReads(
 			if (!matchesFile) stale.push({ file, name, target, pattern });
 		}
 	}
-	return { undeclared, stale };
+	return { repeated, undeclared, stale };
 }
 
 // -------------------------------------------------------------------
@@ -344,9 +387,8 @@ export async function loadPackageReads(
 
 	const packages: PackageReads[] = [];
 	for (const file of [...manifestFiles].sort()) {
-		const manifest: Manifest = JSON.parse(
-			await readFile(join(rootDir, file), "utf8"),
-		);
+		const source = await readFile(join(rootDir, file), "utf8");
+		const manifest: Manifest = JSON.parse(source);
 		if (!manifest.name) continue;
 
 		const dir = posix.dirname(file);
@@ -354,6 +396,7 @@ export async function loadPackageReads(
 			dir,
 			file,
 			name: manifest.name,
+			repeatedKeys: findRepeatedKeys(source),
 			dependencies: Object.keys({
 				...manifest.dependencies,
 				...manifest.devDependencies,
@@ -379,10 +422,22 @@ function toInput({ path, isDirectory }: OutsideRead): string {
 
 /** Human-readable report. */
 export function formatFindings({
+	repeated,
 	undeclared,
 	stale,
 }: OutsideReadFindings): string {
 	const lines: string[] = [];
+	if (repeated.length > 0) {
+		lines.push("✗ Manifests repeat a key, so only its last value counts.", "");
+		for (const { file, name, key } of repeated) {
+			lines.push(
+				`  ${file} (${name})`,
+				`    - ${key}`,
+				"      Merge the values into one, keeping what each declares.",
+				"",
+			);
+		}
+	}
 	if (undeclared.length > 0) {
 		lines.push(
 			"✗ Tasks read files outside their package that Nx does not know about,",
@@ -459,11 +514,11 @@ async function main(): Promise<number> {
 				"",
 				"Fails when a workspace package's tests, or its check or test script,",
 				"read a file outside the package and its workspace dependencies that",
-				"nx.targets.<target>.inputs in its package.json does not declare, or",
-				"when a declared {workspaceRoot}/ input matches no file.",
+				"nx.targets.<target>.inputs in its package.json does not declare,",
+				"when a declared {workspaceRoot}/ input matches no file, or when a",
+				"package.json repeats a key.",
 				"",
-				"Exit codes: 0 = every outside read found is declared, 1 = at least",
-				"one is not, or a declared input matches no file.",
+				"Exit codes: 0 = none of these was found, 1 = at least one was.",
 			].join("\n"),
 		);
 		return 0;
@@ -473,7 +528,7 @@ async function main(): Promise<number> {
 	const packages = await loadPackageReads(rootDir);
 	const findings = findOutsideReads(packages);
 
-	if (findings.undeclared.length === 0 && findings.stale.length === 0) {
+	if (Object.values(findings).every((found) => found.length === 0)) {
 		console.log(
 			`✓ ${packages.length} workspace packages: every file found read outside a package is declared.`,
 		);

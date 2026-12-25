@@ -46,7 +46,7 @@ async function check(
 	}
 }
 
-const none: OutsideReadFindings = { undeclared: [], stale: [] };
+const none: OutsideReadFindings = { repeated: [], undeclared: [], stale: [] };
 
 describe("a file read outside the package", () => {
 	const files = {
@@ -66,7 +66,7 @@ describe("a file read outside the package", () => {
 	test("is reported when undeclared", async () => {
 		expect(
 			await check({ ...files, "packages/a/package.json": manifest("a") }),
-		).toEqual({ undeclared: [read], stale: [] });
+		).toEqual({ ...none, undeclared: [read] });
 	});
 
 	test.each([
@@ -89,7 +89,7 @@ describe("a file read outside the package", () => {
 				declares("check", "{workspaceRoot}/packages/b/README.md"),
 			),
 		});
-		expect(findings).toEqual({ undeclared: [read], stale: [] });
+		expect(findings).toEqual({ ...none, undeclared: [read] });
 	});
 
 	test("is reported once per reading file, whatever its import suffix", async () => {
@@ -312,7 +312,7 @@ describe("a declared input", () => {
 				"packages/b/package.json": manifest("b"),
 			}),
 		).toEqual({
-			undeclared: [],
+			...none,
 			stale: [
 				{
 					file: "packages/a/package.json",
@@ -325,9 +325,65 @@ describe("a declared input", () => {
 	});
 });
 
+describe("a key repeated in a manifest", () => {
+	const a = {
+		file: "packages/a/package.json",
+		name: "@canonical/a",
+	};
+
+	test("is reported when it hides declared inputs", async () => {
+		const block = (input: string) =>
+			`"nx": ${JSON.stringify(declares("check", input).nx)}`;
+		const findings = await check({
+			"packages/a/package.json": `{
+				"name": "@canonical/a",
+				${block("{workspaceRoot}/data/a.ttl")},
+				"devDependencies": {},
+				${block("{workspaceRoot}/data/b.ttl")}
+			}`,
+			"data/a.ttl": "",
+			"data/b.ttl": "",
+		});
+		expect(findings).toEqual({ ...none, repeated: [{ ...a, key: "nx" }] });
+	});
+
+	test("is reported with its path when it is nested", async () => {
+		const findings = await check({
+			"packages/a/package.json":
+				'{ "name": "@canonical/a", "nx": { "targets": { "test": {}, "check": {}, "test": {} } } }',
+		});
+		expect(findings.repeated).toEqual([{ ...a, key: "nx.targets.test" }]);
+	});
+
+	test.each([
+		["in sibling objects", '"nx": { "test": {} }, "scripts": { "test": "" }'],
+		["in the objects of a list", '"nx": [{ "input": 1 }, { "input": 2 }]'],
+		["as a value", '"files": ["files", "files"], "main": "main"'],
+		["inside a string", '"main": "{ \\"main\\": 1, \\"main\\": 2 }"'],
+	])("is not reported when the name recurs %s", async (_, fields) => {
+		expect(
+			await check({
+				"packages/a/package.json": `{ "name": "@canonical/a", ${fields} }`,
+			}),
+		).toEqual(none);
+	});
+});
+
 describe("formatFindings", () => {
+	test("names the manifest and the repeated key", () => {
+		const report = formatFindings({
+			...none,
+			repeated: [
+				{ file: "packages/a/package.json", name: "@canonical/a", key: "nx" },
+			],
+		});
+		expect(report).toContain("packages/a/package.json (@canonical/a)");
+		expect(report).toContain("- nx");
+	});
+
 	test("names the package, target, reader and file, and the line to add", () => {
 		const report = formatFindings({
+			...none,
 			undeclared: [
 				{
 					file: "packages/a/package.json",
@@ -338,7 +394,6 @@ describe("formatFindings", () => {
 					isDirectory: false,
 				},
 			],
-			stale: [],
 		});
 		expect(report).toContain("packages/a/package.json (@canonical/a)");
 		expect(report).toContain("test: src/a.test.ts reads packages/b/README.md");
