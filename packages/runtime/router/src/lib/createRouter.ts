@@ -1383,17 +1383,20 @@ export default function createRouter<
       let result!: RouterLoadResult<TRoutes, TNotFound>;
 
       await runNavigationUpdate(mode, () => {
-        result = createLoadResult<TRoutes, TNotFound>({
-          error: thrownError,
-          location: store.commit(url, null, status).location,
-          match: null,
-          status,
-        });
+        try {
+          result = createLoadResult<TRoutes, TNotFound>({
+            error: thrownError,
+            location: store.commit(url, null, status).location,
+            match: null,
+            status,
+          });
 
-        currentLoadResult = result;
-        // Nothing else to wait for: idle as soon as the error is shown, which
-        // a view transition can put off until after this call.
-        finishLoad(abortController);
+          currentLoadResult = result;
+        } finally {
+          // Nothing else to wait for: idle as soon as the error is shown,
+          // which a view transition can put off until after this call.
+          finishLoad(abortController);
+        }
       });
       scheduleAccessibilityEffects(result, mode);
 

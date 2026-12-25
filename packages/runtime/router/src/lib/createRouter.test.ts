@@ -3626,6 +3626,25 @@ describe("createRouter", () => {
       });
     });
 
+    it("is idle after a refused search even when a subscriber throws", async () => {
+      const setup = createDelayedRouter();
+
+      setup.router.subscribe(({ status }) => {
+        if (status === 400) {
+          throw new Error("subscriber failed");
+        }
+      });
+      setup.router.navigate("list", { search: { page: "bad" } });
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(readScreen(setup)).toMatchObject({
+        address: "/list?page=bad",
+        href: "/list?page=bad",
+        navigation: "idle",
+        status: 400,
+      });
+    });
+
     it("shows the last address asked for, whatever the order of navigations", async () => {
       type Setup = ReturnType<typeof createDelayedRouter>;
 
