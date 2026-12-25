@@ -5,7 +5,7 @@ import type { RenderResult } from "vitest-browser-svelte";
 import { render } from "vitest-browser-svelte";
 import CollapseToggle from "./CollapseToggle.svelte";
 
-/** The element the toggle's tooltip text lives in (no Tooltip in Svelte yet). */
+/** The element the toggle's tooltip text lives in (it shows no tooltip yet). */
 function description(page: RenderResult<typeof CollapseToggle>) {
   const target = page.container.querySelector(".target") as HTMLElement;
   return document.getElementById(
@@ -78,9 +78,9 @@ describe("CollapseToggle", () => {
     expect(description(page).textContent).toBe("Développer");
   });
 
-  // React shows the text in a Tooltip after a 1s hover. Svelte has no
-  // Tooltip yet: the same text is a hidden element the toggle's target
-  // points at with aria-describedby.
+  // React shows the text in a Tooltip after a 1s hover. The Svelte toggle
+  // does not use a Tooltip yet: the same text is a hidden element the
+  // toggle's target points at with aria-describedby.
   it("wires the tooltip text naming the action for each state", async () => {
     const page = await render(CollapseToggle, { expanded: true });
     expect(description(page).hidden).toBe(true);
