@@ -1,4 +1,13 @@
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from "vitest";
+import ViewTransitionManager from "../a11y/ViewTransitionManager.js";
 import createMemoryAdapter from "./createMemoryAdapter.js";
 import createRouter from "./createRouter.js";
 import createServerAdapter from "./createServerAdapter.js";
@@ -11,6 +20,7 @@ import type {
   NavigationContext,
   RouteMap,
   RouteMiddleware,
+  RouterAccessibilityOptions,
   RouterContext,
   RouterStore,
   StandardSchemaResult,
@@ -38,6 +48,21 @@ function testSchema<TOutput, TInput = TOutput>(
  */
 function getInternalStore(router: unknown): RouterStore<RouteMap, AnyRoute> {
   return (router as { store: RouterStore<RouteMap, AnyRoute> }).store;
+}
+
+/**
+ * Create a seeded source of random numbers (mulberry32), so a failing
+ * sequence can be repeated from its seed.
+ */
+function createRandom(seed: number): () => number {
+  let state = seed >>> 0;
+
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
+  };
 }
 
 describe("createRouter", () => {
@@ -1297,6 +1322,8 @@ describe("createRouter", () => {
       status: 200,
     });
     expect(router.getState().navigation.state).toBe("idle");
+    expect(router.getState().location.href).toBe("/fast");
+    expect(router.render()).toBe("fast");
   });
 
   it("returns a 404 load result for unmatched URLs when no notFound route exists", async () => {
@@ -3203,6 +3230,505 @@ describe("createRouter", () => {
         signal: expect.any(AbortSignal),
         context: undefined,
       });
+    });
+  });
+
+  describe("superseded navigations", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Content that shows its name once its preload has run for `delay` ms. */
+    function delayedContent(
+      name: string,
+      delay: number,
+      onLoaded?: () => void,
+    ) {
+      return Object.assign(() => name, {
+        preload: () =>
+          new Promise<{ default: string }>((resolve, reject) => {
+            setTimeout(() => {
+              try {
+                onLoaded?.();
+                resolve({ default: name });
+              } catch (thrownError) {
+                reject(thrownError);
+              }
+            }, delay);
+          }),
+      });
+    }
+
+    /**
+     * Create a document whose transitions run as a browser's do: the update
+     * waits for the next frame, the animation takes 300 ms, and a transition
+     * started meanwhile skips the one before, whose update still runs first.
+     */
+    function createTransitionDocument() {
+      let skipCurrent: (() => void) | undefined;
+
+      return {
+        startViewTransition(update: () => void | Promise<void>) {
+          skipCurrent?.();
+
+          const finished = new Promise<void>((resolve) => {
+            let isUpdated = false;
+            const runUpdate = () => {
+              if (!isUpdated) {
+                isUpdated = true;
+                void update();
+              }
+            };
+
+            setTimeout(runUpdate, 16);
+            setTimeout(resolve, 316);
+            skipCurrent = () => {
+              setTimeout(() => {
+                runUpdate();
+                resolve();
+              }, 0);
+            };
+          });
+
+          return { finished };
+        },
+      };
+    }
+
+    function createDelayedRouter(accessibility?: RouterAccessibilityOptions) {
+      const adapter = createMemoryAdapter("/");
+      const router = createRouter(
+        {
+          home: route({ url: "/", content: () => "home" }),
+          fast: route({ url: "/fast", content: () => "fast" }),
+          medium: route({
+            url: "/medium",
+            content: delayedContent("medium", 10),
+          }),
+          slow: route({ url: "/slow", content: delayedContent("slow", 30) }),
+          slowest: route({
+            url: "/slowest",
+            content: delayedContent("slowest", 50),
+          }),
+          legacy: route({ url: "/legacy", redirect: "/slow", status: 308 }),
+          guarded: route({
+            url: "/guarded",
+            content: delayedContent("guarded", 30, () => redirect("/login")),
+          }),
+          expiring: route({
+            url: "/expiring",
+            content: () => "expiring",
+            warm: async () => {
+              await new Promise((resolve) => setTimeout(resolve, 20));
+              redirect("/login");
+            },
+          }),
+          missing: route({
+            url: "/missing",
+            content: () => "missing",
+            warm: async () => {
+              await new Promise((resolve) => setTimeout(resolve, 20));
+              throw new StatusResponse(404);
+            },
+          }),
+          login: route({ url: "/login", content: () => "login" }),
+          list: route({
+            url: "/list",
+            search: testSchema<{ page?: string; query?: string }>((value) =>
+              (value as { page?: string }).page === "bad"
+                ? { issues: [{ message: "page must be a number" }] }
+                : { value: value as { page?: string; query?: string } },
+            ),
+            content: () => "list",
+          }),
+        },
+        { accessibility, adapter },
+      );
+
+      return { adapter, router };
+    }
+
+    /** Create the same router with view transitions, as a browser has them. */
+    function createTransitioningRouter() {
+      return createDelayedRouter({
+        viewTransition: new ViewTransitionManager(createTransitionDocument()),
+      });
+    }
+
+    /** Read what a person sees: the address, the page and its status. */
+    function readScreen({
+      adapter,
+      router,
+    }: ReturnType<typeof createDelayedRouter>) {
+      const { location, navigation } = router.getState();
+      const { pathname, search } = new URL(adapter.getLocation());
+
+      return {
+        address: `${pathname}${search}`,
+        href: location.href,
+        navigation: navigation.state,
+        page: router.render(),
+        status: location.status,
+      };
+    }
+
+    it("keeps the page opened after a slow one", async () => {
+      const setup = createDelayedRouter();
+
+      setup.router.navigate("slow");
+      setup.router.navigate("fast");
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(readScreen(setup)).toEqual({
+        address: "/fast",
+        href: "/fast",
+        navigation: "idle",
+        page: "fast",
+        status: 200,
+      });
+    });
+
+    it("keeps the page Back returned to while a slow one was loading", async () => {
+      const setup = createDelayedRouter();
+
+      setup.router.navigate("slow");
+      setup.adapter.back();
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(readScreen(setup)).toEqual({
+        address: "/",
+        href: "/",
+        navigation: "idle",
+        page: "home",
+        status: 200,
+      });
+    });
+
+    it("keeps a refused search opened after a slow page", async () => {
+      const setup = createDelayedRouter();
+      const refused = {
+        address: "/list?page=bad",
+        href: "/list?page=bad",
+        navigation: "idle",
+        page: null,
+        status: 400,
+      };
+
+      setup.router.navigate("slow");
+      setup.router.navigate("list", { search: { page: "bad" } });
+
+      // Nothing is left to wait for, so the router is idle at once.
+      expect(readScreen(setup)).toEqual(refused);
+
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(readScreen(setup)).toEqual(refused);
+    });
+
+    it.each([0, 30, 60, 120, 260, 340, 400])(
+      "keeps the address of a refused search opened %i ms after a redirect, with view transitions",
+      async (delay) => {
+        const setup = createTransitioningRouter();
+
+        setup.router.navigate("legacy");
+        await vi.advanceTimersByTimeAsync(delay);
+        setup.router.navigate("list", { search: { page: "bad" } });
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(readScreen(setup)).toEqual({
+          address: "/list?page=bad",
+          href: "/list?page=bad",
+          navigation: "idle",
+          page: null,
+          status: 400,
+        });
+      },
+    );
+
+    it("stays loading until a view transition shows a refused search", async () => {
+      const setup = createTransitioningRouter();
+
+      setup.router.navigate("slow");
+      setup.router.navigate("list", { search: { page: "bad" } });
+
+      expect(readScreen(setup)).toMatchObject({
+        href: "/",
+        navigation: "loading",
+      });
+
+      await vi.advanceTimersByTimeAsync(16);
+
+      expect(readScreen(setup)).toMatchObject({
+        href: "/list?page=bad",
+        navigation: "idle",
+        status: 400,
+      });
+    });
+
+    it("stays loading while a slow page follows a refused search in a view transition", async () => {
+      const setup = createTransitioningRouter();
+
+      setup.router.navigate("list", { search: { page: "bad" } });
+      setup.router.navigate("slow");
+      await vi.advanceTimersByTimeAsync(20);
+
+      expect(readScreen(setup)).toMatchObject({
+        address: "/slow",
+        navigation: "loading",
+      });
+
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(readScreen(setup)).toEqual({
+        address: "/slow",
+        href: "/slow",
+        navigation: "idle",
+        page: "slow",
+        status: 200,
+      });
+    });
+
+    it("leaves the address alone when a direct load supersedes a redirect", async () => {
+      const setup = createDelayedRouter();
+
+      setup.router.navigate("legacy");
+      await setup.router.load("/fast");
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(readScreen(setup)).toMatchObject({
+        address: "/legacy",
+        href: "/fast",
+        page: "fast",
+      });
+    });
+
+    it("keeps the address opened after a static redirect to a slow page", async () => {
+      const setup = createDelayedRouter();
+
+      setup.router.navigate("legacy");
+      setup.router.navigate("fast");
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(readScreen(setup)).toEqual({
+        address: "/fast",
+        href: "/fast",
+        navigation: "idle",
+        page: "fast",
+        status: 200,
+      });
+    });
+
+    it("keeps the address opened after a redirect to the page already shown", async () => {
+      const setup = createDelayedRouter();
+
+      setup.router.navigate("slow");
+      await vi.advanceTimersByTimeAsync(100);
+
+      setup.router.navigate("legacy");
+      setup.router.navigate("medium");
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(readScreen(setup)).toEqual({
+        address: "/medium",
+        href: "/medium",
+        navigation: "idle",
+        page: "medium",
+        status: 200,
+      });
+    });
+
+    it("keeps the page opened after a slow preload that ends in a redirect", async () => {
+      const setup = createDelayedRouter();
+
+      setup.router.navigate("guarded");
+      setup.router.navigate("fast");
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(readScreen(setup)).toEqual({
+        address: "/fast",
+        href: "/fast",
+        navigation: "idle",
+        page: "fast",
+        status: 200,
+      });
+    });
+
+    it.each([
+      { left: "expiring", outcome: "redirect", isWarmed: false },
+      { left: "expiring", outcome: "redirect", isWarmed: true },
+      { left: "missing", outcome: "status", isWarmed: false },
+      { left: "missing", outcome: "status", isWarmed: true },
+    ] as const)(
+      "drops the late $outcome of a page left for a slow one (warmed before: $isWarmed)",
+      async ({ left, isWarmed }) => {
+        const setup = createDelayedRouter();
+
+        if (isWarmed) {
+          await setup.router.warm(left);
+        }
+
+        setup.router.navigate(left);
+        await vi.advanceTimersByTimeAsync(10);
+
+        expect(readScreen(setup)).toMatchObject({
+          navigation: "idle",
+          page: left,
+        });
+
+        setup.router.navigate("slow");
+        await vi.advanceTimersByTimeAsync(15);
+
+        // The outcome has arrived; the slow page has not.
+        expect(readScreen(setup)).toEqual({
+          address: "/slow",
+          href: `/${left}`,
+          navigation: "loading",
+          page: left,
+          status: 200,
+        });
+
+        await vi.advanceTimersByTimeAsync(100);
+
+        expect(readScreen(setup)).toEqual({
+          address: "/slow",
+          href: "/slow",
+          navigation: "idle",
+          page: "slow",
+          status: 200,
+        });
+      },
+    );
+
+    it("follows a late redirect of a warmed page whose view transition still runs", async () => {
+      const setup = createTransitioningRouter();
+
+      await setup.router.warm("expiring");
+      setup.router.navigate("expiring");
+      await vi.advanceTimersByTimeAsync(18);
+
+      expect(readScreen(setup)).toMatchObject({
+        navigation: "loading",
+        page: "expiring",
+      });
+
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(readScreen(setup)).toEqual({
+        address: "/login",
+        href: "/login",
+        navigation: "idle",
+        page: "login",
+        status: 200,
+      });
+    });
+
+    it("is idle after a refused search even when a subscriber throws", async () => {
+      const setup = createDelayedRouter();
+
+      setup.router.subscribe(({ status }) => {
+        if (status === 400) {
+          throw new Error("subscriber failed");
+        }
+      });
+      setup.router.navigate("list", { search: { page: "bad" } });
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(readScreen(setup)).toMatchObject({
+        address: "/list?page=bad",
+        href: "/list?page=bad",
+        navigation: "idle",
+        status: 400,
+      });
+    });
+
+    it("shows the last address asked for, whatever the order of navigations", async () => {
+      type Setup = ReturnType<typeof createDelayedRouter>;
+
+      const steps: Record<string, (setup: Setup) => unknown> = {
+        "navigate fast": ({ router }) => router.navigate("fast"),
+        "navigate medium": ({ router }) => router.navigate("medium"),
+        "navigate slow": ({ router }) => router.navigate("slow"),
+        "navigate slowest": ({ router }) => router.navigate("slowest"),
+        "navigate legacy": ({ router }) => router.navigate("legacy"),
+        "navigate guarded": ({ router }) => router.navigate("guarded"),
+        "navigate list, refused": ({ router }) =>
+          router.navigate("list", { search: { page: "bad" } }),
+        back: ({ adapter }) => adapter.back(),
+        forward: ({ adapter }) => adapter.forward(),
+        "set search": ({ router }) => router.setSearchParams({ query: "a" }),
+        "clear search": ({ router }) => router.setSearchParams({ query: null }),
+        "wait 1 ms": () => vi.advanceTimersByTimeAsync(1),
+        "wait 15 ms": () => vi.advanceTimersByTimeAsync(15),
+        "wait 35 ms": () => vi.advanceTimersByTimeAsync(35),
+      };
+      const stepNames = Object.keys(steps);
+      const redirects: Record<string, string> = {
+        "/legacy": "/slow",
+        "/guarded": "/login",
+      };
+
+      for (let seed = 1; seed <= 300; seed += 1) {
+        const random = createRandom(seed);
+        const setup = createDelayedRouter();
+        const taken: string[] = [];
+        const strayCommits: string[] = [];
+
+        // The address a navigation asks for is written before its page loads,
+        // so it names the only page that may be shown from then on.
+        const readRequested = (): string => {
+          const { address } = readScreen(setup);
+
+          return redirects[address] ?? address;
+        };
+
+        let shown = setup.router.getState().location.href;
+
+        setup.router.subscribe(({ href }) => {
+          if (href !== shown && href !== readRequested()) {
+            strayCommits.push(`${href} while at ${readRequested()}`);
+          }
+
+          shown = href;
+        });
+
+        let requested = readRequested();
+
+        for (let count = 3 + Math.floor(random() * 10); count > 0; count -= 1) {
+          const name = stepNames[
+            Math.floor(random() * stepNames.length)
+          ] as string;
+
+          taken.push(name);
+
+          const settled = steps[name]?.(setup);
+
+          if (name.startsWith("wait")) {
+            await settled;
+          } else {
+            requested = readRequested();
+          }
+        }
+
+        await vi.advanceTimersByTimeAsync(200);
+
+        const isRefused = requested.includes("page=bad");
+        const message = `seed ${seed}: ${taken.join(", ")}`;
+
+        expect(readScreen(setup), message).toEqual({
+          address: requested,
+          href: requested,
+          navigation: "idle",
+          page: isRefused ? null : requested.split("?")[0]?.slice(1) || "home",
+          status: isRefused ? 400 : 200,
+        });
+        expect(strayCommits, message).toEqual([]);
+
+        setup.router.dispose();
+      }
     });
   });
 });
