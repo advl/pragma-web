@@ -3,7 +3,8 @@
  * Private link guard
  *
  * Fails when any file of the repository links to a host whose pages an
- * outsider cannot open, such as a private issue tracker or a team chat.
+ * outsider cannot open, such as a private issue tracker, a team chat or a
+ * document workspace.
  *
  * Why this exists
  * ---------------
@@ -22,6 +23,7 @@
  * - It does not look for ticket keys or for the names of the tools. A key such
  *   as "ABC-123" has the shape of ordinary fixture data.
  * - It does not read `CHANGELOG.md` files or this file; EXCLUDED says why.
+ * - It does not read binary files, which are those that contain a NUL byte.
  *
  * Usage:
  *   bun scripts/check-private-links.ts            # check the repo, exit 1 on any link
@@ -57,8 +59,13 @@ export interface PrivateLink {
  * public site that merely offers a sign-in does not belong here.
  */
 export const PRIVATE_HOSTS: readonly string[] = [
+	// Issue tracker and team chat.
 	"warthogs.atlassian.net",
 	"chat.canonical.com",
+	// The document workspace the design system is written in, which answers under
+	// both names. lychee.toml skips coda.io as auth-walled.
+	"docs.superhuman.com",
+	"coda.io",
 ];
 
 /** Files the guard does not read. Each pattern leads with its reason. */
@@ -190,7 +197,8 @@ async function main(): Promise<number> {
 				"Usage: bun scripts/check-private-links.ts",
 				"",
 				"Fails when a tracked file, or an untracked file git does not ignore,",
-				"links to a host in PRIVATE_HOSTS. Changelogs are not read.",
+				"links to a host in PRIVATE_HOSTS. Changelogs and binary files are not",
+				"read.",
 				"",
 				"Exit codes: 0 = no file links to a private host, 1 = at least one",
 				"does, or the files could not be listed.",
