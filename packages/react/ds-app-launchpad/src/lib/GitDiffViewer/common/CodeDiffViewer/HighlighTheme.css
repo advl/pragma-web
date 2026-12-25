@@ -8,7 +8,7 @@
 
     color: #000000;
     background: #f7f7f7;
-    font-family: var(--font-family-mono);
+    font-family: var(--typography-font-family-code);
   }
 
   .hljs-comment,
