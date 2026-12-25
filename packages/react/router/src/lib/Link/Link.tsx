@@ -86,8 +86,8 @@ const Link = forwardRef(function Link<
           return;
         }
 
-        // A failed warm is not a failed navigation: a click loads the route
-        // again and commits its own status.
+        // A rejected warm caches nothing, so a click loads the route again and
+        // commits the status of that load.
         void router.warm(to, ...buildArgs).catch(() => {});
       }}
       ref={forwardedRef}

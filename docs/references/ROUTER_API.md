@@ -844,7 +844,7 @@ See [`PathBuildOptions`](#supporting-types) for the actual shape: `search` is ch
 <Link to="guide" params={{ slug: "intro" }} replace>Guide</Link>
 ```
 
-The hover warm is fire-and-forget and cached per href; see [`router.warm`](#router) for the cache semantics. A warm that fails on hover is dropped: it raises no unhandled rejection, and a click loads the route again and commits its own status. A direct `router.warm()` call still rejects.
+The hover warm is fire-and-forget and cached per href; see [`router.warm`](#router) for the cache semantics. When `router.warm()` rejects on hover, because `content.preload` rejected or a `warm` hook threw something other than a redirect synchronously, `Link` drops the rejection: nothing is cached, and a click loads the route again and commits the status of that load. A direct call to `router.warm()` still rejects in those cases. An **async** `warm` rejection does not make `router.warm()` reject; it follows the control-flow rules of [the `warm` hook](#the-warm-hook). Unless it is a redirect, the load stays cached: a click does not run the hook again, and it commits the status the hook rejected with, if any.
 
 ### `Outlet`
 
