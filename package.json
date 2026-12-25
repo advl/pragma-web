@@ -39,6 +39,8 @@
     "check:ranges:test": "bun test scripts/check-workspace-ranges.test.ts",
     "check:test-exclusions": "bun scripts/check-test-file-exclusions.ts",
     "check:test-exclusions:test": "bun test scripts/check-test-file-exclusions.test.ts",
+    "check:svelte-floor": "bun scripts/check-svelte-floor.ts",
+    "check:svelte-floor:test": "bun test scripts/check-svelte-floor.test.ts",
     "build": "PRAGMA_DOCS_BUILD_MODE=preview lerna run build",
     "prepare": "bun run build",
     "lerna": "lerna",

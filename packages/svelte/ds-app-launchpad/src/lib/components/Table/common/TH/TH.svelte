@@ -24,10 +24,10 @@
   });
 </script>
 
+<!-- Omit actions from the cell's accessible name. Otherwise, when user navigates the table, the sort button's label (e.g. "Sort by Name ascending") would be included every time when a screen reader announces associated header cell. -->
 <th
   class={[componentCssClassName, className]}
   aria-sort={sortDirection}
-  // Omit actions from the cell's accessible name. Otherwise, when user navigates the table, the sort button's label (e.g. "Sort by Name ascending") would be included every time when a screen reader announces associated header cell.
   aria-labelledby={cellContentId}
   {...rest}
 >
