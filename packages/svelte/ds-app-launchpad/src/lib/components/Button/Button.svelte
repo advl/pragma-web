@@ -22,7 +22,17 @@
     ...rest
   }: ButtonProps = $props();
 
-  const isDisabled = $derived(loading || disabled);
+  // A loading button stays focusable (a natively disabled button would drop
+  // keyboard focus to the document) and is instead marked aria-disabled, with
+  // activation blocked here. A loading link is disabled by ButtonPrimitive,
+  // which keeps it focused.
+  const isBlocked = $derived(loading && !disabled && !rest.href);
+
+  // Capturing runs this before any other click listener on the button.
+  const blockActivation = (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
 </script>
 
 <ButtonPrimitive
@@ -36,8 +46,11 @@
     density,
     { loading, "explicit-disabled": disabled },
   ]}
-  disabled={isDisabled}
+  disabled={disabled || (loading && !isBlocked)}
   {...rest}
+  {...isBlocked
+    ? { "aria-disabled": true, onclickcapture: blockActivation }
+    : {}}
 >
   <Content {iconLeft} {iconRight}>
     {@render children?.()}

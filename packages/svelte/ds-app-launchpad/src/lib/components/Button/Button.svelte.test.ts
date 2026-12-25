@@ -2,6 +2,7 @@ import type { Locator } from "@vitest/browser/context";
 import type { ComponentProps, Snippet } from "svelte";
 import { createRawSnippet } from "svelte";
 import { describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import type { RenderResult } from "vitest-browser-svelte";
 import { render } from "vitest-browser-svelte";
 import Component from "./Button.svelte";
@@ -140,14 +141,50 @@ describe("Button component", () => {
         .toHaveClass("explicit-disabled");
     });
 
-    it("disables the button when loading", async () => {
+    it("marks the button aria-disabled, not natively disabled, when loading", async () => {
       const page = await render(Component, {
         ...baseProps,
         loading: true,
       });
-      await expect.element(page.getByRole("button")).toBeDisabled();
+      await expect
+        .element(componentLocator(page))
+        .toHaveAttribute("aria-disabled", "true");
+      await expect
+        .element(componentLocator(page))
+        .toHaveProperty("disabled", false);
       await expect.element(componentLocator(page)).toHaveClass("loading");
     });
+
+    it("stays natively disabled when loading and disabled", async () => {
+      const page = await render(Component, {
+        ...baseProps,
+        loading: true,
+        disabled: true,
+      });
+      await expect
+        .element(componentLocator(page))
+        .toHaveProperty("disabled", true);
+      await expect
+        .element(componentLocator(page))
+        .not.toHaveAttribute("aria-disabled");
+    });
+
+    it.each(["loading", "disabled"])(
+      "disables the link when %s",
+      async (state) => {
+        const page = await render(Component, {
+          ...baseProps,
+          href: "https://example.com",
+          [state]: true,
+        });
+        await expect
+          .element(componentLocator(page))
+          .toHaveAttribute("aria-disabled", "true");
+        await expect
+          .element(componentLocator(page))
+          .not.toHaveAttribute("href");
+      },
+    );
 
     it("does not apply explicit-disabled class when loading", async () => {
       const page = await render(Component, {
@@ -166,6 +203,69 @@ describe("Button component", () => {
       const page = await render(Component, { ...baseProps, onclick });
       await page.getByRole("button").click();
       expect(onclick).toHaveBeenCalled();
+    });
+
+    it("keeps focus and ignores a second press while loading", async () => {
+      const onclick = vi.fn();
+      const page = await render(Component, { ...baseProps, onclick });
+      const button = componentLocator(page).element() as HTMLButtonElement;
+      button.focus();
+      await userEvent.keyboard("{Enter}");
+      expect(onclick).toHaveBeenCalledTimes(1);
+
+      await page.rerender({ loading: true });
+      await userEvent.keyboard("{Enter}");
+      await userEvent.keyboard("{Space}");
+      // Read after the key presses: a browser can drop the focus of a disabled
+      // button some time after the attribute is set.
+      expect(document.activeElement).toBe(button);
+      expect(onclick).toHaveBeenCalledTimes(1);
+
+      await page.rerender({ loading: false });
+      await userEvent.keyboard("{Enter}");
+      expect(onclick).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not submit its form while loading", async () => {
+      const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+      const form = document.createElement("form");
+      form.addEventListener("submit", onsubmit);
+      document.body.append(form);
+      const page = await render(Component, {
+        target: form,
+        props: { ...baseProps, type: "submit", loading: true },
+      });
+      const button = componentLocator(page).element() as HTMLButtonElement;
+      button.click();
+      expect(onsubmit).not.toHaveBeenCalled();
+
+      await page.rerender({ loading: false });
+      button.click();
+      expect(onsubmit).toHaveBeenCalledOnce();
+      form.remove();
+    });
+
+    it("submits its form once when the press itself starts loading", async () => {
+      const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+      const form = document.createElement("form");
+      form.addEventListener("submit", onsubmit);
+      document.body.append(form);
+      const page = await render(Component, {
+        target: form,
+        props: {
+          ...baseProps,
+          onclick: () => void page.rerender({ loading: true }),
+        },
+      });
+      const button = componentLocator(page);
+      // Real presses: `element.click()` would submit before Svelte re-renders.
+      await userEvent.click(button);
+      await expect.element(button).toHaveClass("loading");
+      expect(onsubmit).toHaveBeenCalledOnce();
+
+      await userEvent.keyboard("{Enter}");
+      expect(onsubmit).toHaveBeenCalledOnce();
+      form.remove();
     });
   });
 });
