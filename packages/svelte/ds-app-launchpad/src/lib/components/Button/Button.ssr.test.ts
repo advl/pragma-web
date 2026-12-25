@@ -110,11 +110,12 @@ describe("Button SSR", () => {
       expect(componentLocator(page).classList).toContain("explicit-disabled");
     });
 
-    it("disables the button when loading", () => {
+    it("marks the button aria-disabled, not natively disabled, when loading", () => {
       const page = render(Component, {
         props: { ...baseProps, loading: true },
       });
-      expect(componentLocator(page).hasAttribute("disabled")).toBe(true);
+      expect(componentLocator(page).getAttribute("aria-disabled")).toBe("true");
+      expect(componentLocator(page).hasAttribute("disabled")).toBe(false);
       expect(componentLocator(page).classList).toContain("loading");
     });
   });
