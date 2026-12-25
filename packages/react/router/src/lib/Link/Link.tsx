@@ -86,7 +86,9 @@ const Link = forwardRef(function Link<
           return;
         }
 
-        void router.warm(to, ...buildArgs);
+        // A failed warm is not a failed navigation: a click loads the route
+        // again and commits its own status.
+        void router.warm(to, ...buildArgs).catch(() => {});
       }}
       ref={forwardedRef}
       target={target}

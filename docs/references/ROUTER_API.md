@@ -844,7 +844,7 @@ See [`PathBuildOptions`](#supporting-types) for the actual shape: `search` is ch
 <Link to="guide" params={{ slug: "intro" }} replace>Guide</Link>
 ```
 
-The hover warm is fire-and-forget and cached per href; see [`router.warm`](#router) for the cache semantics.
+The hover warm is fire-and-forget and cached per href; see [`router.warm`](#router) for the cache semantics. A warm that fails on hover is dropped: it raises no unhandled rejection, and a click loads the route again and commits its own status. A direct `router.warm()` call still rejects.
 
 ### `Outlet`
 
