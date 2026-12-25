@@ -197,12 +197,13 @@ jobs:
       - name: Test the guard
         run: bun run check:ranges:test
 
-        # Bun silently skips a patch whose version no longer resolves, and the
-        # release's package signing depends on this one.
-      - name: Check the sigstore patch still applies
-        uses: ./.github/actions/check-patch-applies
-        with:
-          dependency: sigstore@5.0.1
+        # Bun only warns when the version a patch is made for no longer
+        # resolves, then installs the package unpatched. The guard's own test
+        # runs first, as for the other guards.
+      - name: Check every dependency patch still applies
+        run: |
+          bun run check:patches:test
+          bun run check:patches
 
       - name: Check workspace sibling version ranges
         run: bun run check:ranges

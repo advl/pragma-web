@@ -82,7 +82,7 @@ uses: canonical/pragma-core/ci/actions/setup-env@<full sha> # <core tag>
 
 Renovate's shared preset groups the bumps of these pins into one pull request when pragma-core tags a release, so the whole pipeline runs against the new commit before it merges.
 
-`.github/actions/` keeps only this repository's own steps: `build-implementations-dataset`, `detect-browser-suites`, `detect-os-release`, `start-image-pull`, `select-storybooks`, `apply-issue-form-labels`, `check-patch-applies` and `require-branch`.
+`.github/actions/` keeps only this repository's own steps: `build-implementations-dataset`, `detect-browser-suites`, `detect-os-release`, `start-image-pull`, `select-storybooks`, `apply-issue-form-labels` and `require-branch`.
 
 Workflow files are named `<purpose>.<trigger>.yml`; a purpose with several triggers has one thin file per trigger calling a local `_<purpose>.yml` that holds the jobs. `tag.yml` keeps its name, as npm's trusted publishers name that file. `.github/zizmor.yml` configures zizmor, the workflow security audit. pragma-core runs actionlint, shellcheck and zizmor on its own CI files in every pull request; this repository does not run them in CI yet, so a change under `.github/` is linted by hand with the same pinned versions.
 
