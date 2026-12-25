@@ -89,7 +89,6 @@
     /* However, marker is not input. But -layer2 looks like internal token */
     /* that we're not supposed to use directly */
     /* We might need to have a token --surface-color-foreground */
-    /* https://chat.canonical.com/canonical/pl/m3hcwry1i3frtgifu6kw6nbnoa*/
     background-color: var(
       --surface-color-foreground-input,
       var(--color-foreground-input)

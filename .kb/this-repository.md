@@ -16,3 +16,4 @@ Most conventions here are documented. Setup and the monorepo mechanics are in [`
 - Before adding a dependency to a runtime or component package, read `.kb/documentation-site.md`: the documentation site depends on the runtime, never the reverse.
 - Before opening a pull request, read `.kb/chromatic.md`: Chromatic reviews visual changes, and a pull request with no visual change carries the `Chromatic: skip` label.
 - Before adding a new package, read `.kb/publishing.md`: its first publish and its trusted-publisher setup are manual steps a human takes.
+- In code, comments and documentation, state a reason in words instead of linking to a private tracker, team chat or document workspace: this repository is public, and readers cannot open those pages. Run `bun run check:private-links` before pushing, because the root `check` does not include it.
