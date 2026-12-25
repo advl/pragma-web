@@ -307,7 +307,7 @@ describe("Link", () => {
     }
   });
 
-  it("leaves no unhandled rejection when a hovered route's warm hook throws synchronously", async () => {
+  it("leaves no unhandled rejection when a hovered route's warm hook throws synchronously, and runs it again on click", async () => {
     const unhandled: unknown[] = [];
     const onUnhandled = (reason: unknown) => {
       unhandled.push(reason);
@@ -315,8 +315,9 @@ describe("Link", () => {
     process.on("unhandledRejection", onUnhandled);
 
     try {
-      const throwingWarmSpy = vi.fn(() => {
-        throw new StatusResponse(403, "forbidden");
+      const throwingWarmSpy = vi.fn();
+      throwingWarmSpy.mockImplementationOnce(() => {
+        throw new StatusResponse(503, "unavailable");
       });
       const throwingRoutes = {
         home: route({ url: "/", content: () => "home" }),
@@ -336,7 +337,9 @@ describe("Link", () => {
         </RouterProvider>,
       );
 
-      fireEvent.mouseEnter(screen.getByRole("link", { name: "Users" }));
+      const link = screen.getByRole("link", { name: "Users" });
+
+      fireEvent.mouseEnter(link);
 
       await waitFor(() => {
         expect(throwingWarmSpy).toHaveBeenCalledTimes(1);
@@ -345,8 +348,59 @@ describe("Link", () => {
 
       expect(unhandled).toEqual([]);
       expect(router.getState().location.href).toBe("/");
+
+      fireEvent.click(link);
+
+      await waitFor(() => {
+        expect(router.getState().location.pathname).toBe("/users");
+      });
+
+      expect(throwingWarmSpy).toHaveBeenCalledTimes(2);
+      expect(router.getState().location.status).toBe(200);
     } finally {
       process.off("unhandledRejection", onUnhandled);
     }
+  });
+
+  it("commits the status an async warm hook rejected with on hover, without running it again on click", async () => {
+    const rejectingWarmSpy = vi.fn(async () => {});
+    rejectingWarmSpy.mockRejectedValueOnce(
+      new StatusResponse(503, "unavailable"),
+    );
+    const rejectingRoutes = {
+      home: route({ url: "/", content: () => "home" }),
+      users: route({
+        url: "/users",
+        warm: rejectingWarmSpy,
+        content: () => "users",
+      }),
+    };
+    const router = createRouter(rejectingRoutes, {
+      adapter: createMemoryAdapter("/"),
+    });
+
+    render(
+      <RouterProvider router={router}>
+        <Link<typeof rejectingRoutes> to="users">Users</Link>
+      </RouterProvider>,
+    );
+
+    const link = screen.getByRole("link", { name: "Users" });
+
+    fireEvent.mouseEnter(link);
+
+    await waitFor(() => {
+      expect(rejectingWarmSpy).toHaveBeenCalledTimes(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    fireEvent.click(link);
+
+    await waitFor(() => {
+      expect(router.getState().location.pathname).toBe("/users");
+    });
+
+    expect(rejectingWarmSpy).toHaveBeenCalledTimes(1);
+    expect(router.getState().location.status).toBe(503);
   });
 });
