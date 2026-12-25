@@ -80,5 +80,17 @@
     "unified": "^11.0.5",
     "unist-util-visit": "^5.1.0",
     "vitest": "^5.0.0"
+  },
+  "nx": {
+    "targets": {
+      "test": {
+        "inputs": [
+          "default",
+          "^default",
+          "...",
+          "{workspaceRoot}/packages/react/markdown/README.md"
+        ]
+      }
+    }
   }
 }

@@ -29,6 +29,28 @@
     "test": "bun run check:ttl && bun test ../../../scripts/collect-implementations.test.ts",
     "prepack": "rm -rf data && cp -r ../../../data data"
   },
+  "nx": {
+    "targets": {
+      "check": {
+        "inputs": [
+          "default",
+          "^default",
+          "...",
+          "{workspaceRoot}/data/**/*.ttl"
+        ]
+      },
+      "test": {
+        "inputs": [
+          "default",
+          "^default",
+          "...",
+          "{workspaceRoot}/data/**/*.ttl",
+          "{workspaceRoot}/scripts/collect-implementations.ts",
+          "{workspaceRoot}/scripts/collect-implementations.test.ts"
+        ]
+      }
+    }
+  },
   "devDependencies": {
     "n3": "^2.0.1",
     "tinyglobby": "^0.2.14"
