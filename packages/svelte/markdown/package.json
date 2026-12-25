@@ -39,12 +39,13 @@
     "build:all": "bun run build",
     "build": "svelte-package -o dist -i src/lib --tsconfig ./tsconfig.build.json",
     "build:storybook": "storybook build",
-    "check": "bun run check:biome && bun run check:ts && bun run check:webarchitect",
+    "check": "bun run check:biome && bun run check:ts && bun run check:webarchitect && bun run check:react-golden",
     "check:fix": "bun run check:biome:fix && bun run check:ts",
     "check:biome": "biome check",
     "check:biome:fix": "biome check --write",
     "check:ts": "svelte-check --tsconfig ./tsconfig.json",
     "check:webarchitect": "webarchitect package-svelte -v",
+    "check:react-golden": "bun scripts/captureReactGolden.tsx --check",
     "test": "vitest --run",
     "test:server": "vitest --run --project=server",
     "test:ssr": "vitest --run --project=ssr",
@@ -89,6 +90,9 @@
     "svelte": "^5.47.1"
   },
   "nx": {
+    "implicitDependencies": [
+      "@canonical/markdown-react"
+    ],
     "tags": [
       "playwright"
     ]
