@@ -1,11 +1,14 @@
 /**
  * A serialised Relay store snapshot for `ComponentEntityQuery` at
- * { uri: "ds:global.component.card", count: 24 } — captured VERBATIM from a dev
+ * { uri: "ds:global.component.card", count: 24 } — captured from a dev
  * server's `__INITIAL_DATA__.relay.records` (the prepare step's
- * `getStore().getSource().toJSON()`), keys sorted, nothing trimmed.
+ * `getStore().getSource().toJSON()`), keys sorted, nothing trimmed. One edit:
+ * the summary links "Tile" to a page outsiders cannot open, and the fixture
+ * keeps only the word.
  * Regenerate by booting `dev:bun` and copying `relay.records` out of the
  * `__INITIAL_DATA__` script served at
- * /components/ds%3Aglobal.component.card.
+ * /components/ds%3Aglobal.component.card, then unlink "Tile" again
+ * (`bun run check:private-links` at the root fails otherwise).
  *
  * The literal is wider than `RecordMap`'s nominal record type (and
  * `RecordMap` isn't root-exported from relay-runtime — hence the deep
@@ -272,7 +275,7 @@ const componentEntityRecordsCard = {
     name: "Card",
     uri: "https://ds.canonical.com/global.component.card",
     summary:
-      "The card is a container that is designed to represent data objects that share the same structure. Unlike the more flexible [Tile](https://docs.superhuman.com/d/_dNyzE_TLZDh#_tugrid-20dWwIHYhx/_rui-eThhoLZg3Y), a card is designed to have multiple units displayed beside one another. Because of this, the card has a predictable structure that allows the user to compare attributes across data objects.\n\n",
+      "The card is a container that is designed to represent data objects that share the same structure. Unlike the more flexible Tile, a card is designed to have multiple units displayed beside one another. Because of this, the card has a predictable structure that allows the user to compare attributes across data objects.\n\n",
     tier: {
       __ref: "https://ds.canonical.com/global",
     },

@@ -14,13 +14,17 @@
  *   renumbered);
  * - both connection records (raw field + @connection handle) had their
  *   `edges.__refs` filtered to the same eight edges; dropped edge/node/
- *   tier records were removed wholesale; nothing else was edited;
+ *   tier records were removed wholesale;
+ * - the Card summary links "Tile" to a page outsiders cannot open; the
+ *   fixture keeps only the word; nothing else was edited;
  * - `pageInfo` is verbatim (hasNextPage: true — the live graph carries
  *   more than one page, which is what makes "Load more" render).
  *
  * Regenerate: boot `dev:bun`, copy `relay.records` out of the
  * `__INITIAL_DATA__` script served at /components, filter both edge
- * lists to the eight URIs above, keep the records they reference.
+ * lists to the eight URIs above, keep the records they reference, and
+ * unlink "Tile" again (`bun run check:private-links` at the root fails
+ * otherwise).
  */
 
 import type { RecordMap } from "relay-runtime/store/RelayStoreTypes.js";
@@ -345,7 +349,7 @@ const catalogRecords = {
     },
     name: "Card",
     summary:
-      "The card is a container that is designed to represent data objects that share the same structure. Unlike the more flexible [Tile](https://docs.superhuman.com/d/_dNyzE_TLZDh#_tugrid-20dWwIHYhx/_rui-eThhoLZg3Y), a card is designed to have multiple units displayed beside one another. Because of this, the card has a predictable structure that allows the user to compare attributes across data objects.\n\n",
+      "The card is a container that is designed to represent data objects that share the same structure. Unlike the more flexible Tile, a card is designed to have multiple units displayed beside one another. Because of this, the card has a predictable structure that allows the user to compare attributes across data objects.\n\n",
     _meta: {
       __ref: "client:https://ds.canonical.com/global.component.card:_meta",
     },
