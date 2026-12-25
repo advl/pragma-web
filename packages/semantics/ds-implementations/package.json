@@ -26,10 +26,31 @@
     "check": "bun run check:ttl",
     "check:fix": "bun run check:ttl",
     "check:ttl": "bun scripts/validate-ttl.ts",
-    "test": "bun run check:ttl && bun test ../../../scripts/collect-implementations.test.ts",
+    "test": "bun run check:ttl && bun test ../../../scripts/collect-implementations.test.ts ../../../scripts/validate-ttl.test.ts",
     "prepack": "rm -rf data && cp -r ../../../data data"
   },
+  "nx": {
+    "targets": {
+      "check": {
+        "inputs": [
+          "default",
+          "^default",
+          "{workspaceRoot}/data/**/*"
+        ]
+      },
+      "test": {
+        "inputs": [
+          "default",
+          "^default",
+          "{workspaceRoot}/data/**/*",
+          "{workspaceRoot}/scripts/collect-implementations*.ts",
+          "{workspaceRoot}/scripts/validate-ttl.test.ts"
+        ]
+      }
+    }
+  },
   "devDependencies": {
+    "@canonical/design-system": "^0.51.0",
     "n3": "^2.0.1",
     "tinyglobby": "^0.2.14"
   }

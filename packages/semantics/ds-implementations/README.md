@@ -18,3 +18,9 @@ Each implementation carries a `ds:headLink` (source at `main`) and a
 `ds:version` matching the release that produced it.
 
 The vocabulary is the `ds:` ontology defined by `@canonical/design-system`.
+
+`bun run check` requires every block an implementation names with
+`ds:implementsBlock` to exist in `@canonical/design-system`. The blocks known to
+be missing there are listed, each with its reason, in `KNOWN_GAPS` in
+`scripts/validate-ttl.ts`; an entry whose gap has closed fails the check until
+it is removed.
