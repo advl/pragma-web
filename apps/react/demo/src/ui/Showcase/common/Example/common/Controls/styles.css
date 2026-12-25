@@ -19,7 +19,7 @@
 
     & #showcase-settings-drawer > .contents > .setting-category {
       padding: var(--spacing-vertical-medium) 0;
-      border-top: 1px solid var(--color-text-default);
+      border-top: 1px solid var(--color-text);
       & > .fields {
         display: grid;
         --form-field-columns: span 1;
