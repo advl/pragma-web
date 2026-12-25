@@ -31,7 +31,10 @@
     box-sizing: border-box;
     padding-block: var(--space-100); /* 1bU */
     padding-inline: var(--tabs-tab-padding-inline);
-    font: var(--typography-text-primary);
+    font-family: var(--typography-text-primary-font-family);
+    font-size: var(--typography-text-primary-font-size);
+    font-weight: var(--typography-text-primary-font-weight);
+    line-height: var(--typography-text-primary-line-height);
     color: var(--color-text);
     text-decoration: none;
     white-space: nowrap;

@@ -34,7 +34,7 @@ The pipeline addresses these challenges through layered verification. Each layer
 
 **Build** compiles TypeScript to JavaScript and copies CSS files to distribution directories. Build failures indicate syntax errors, missing imports, or type errors that prevent compilation. Every package must build successfully before any other checks run.
 
-**Check** enforces code standards. Biome verifies formatting and linting rules. TypeScript verifies type correctness with `--noEmit`. Webarchitect verifies that packages conform to architectural rules like license requirements and export structure. Check failures indicate code that works but violates project conventions.
+**Check** enforces code standards. Biome verifies formatting and linting rules. TypeScript verifies type correctness with `--noEmit`. Webarchitect verifies that packages conform to architectural rules like license requirements and export structure. On pull requests, `bun run check:token-names` verifies that every custom property a stylesheet reads without a fallback is declared. Check failures indicate code that works but violates project conventions.
 
 **Test** verifies behaviour. Vitest runs unit tests and SSR tests for each package. Test failures indicate code that compiles and follows conventions but does not behave correctly.
 
@@ -92,7 +92,7 @@ Workflow files are named `<purpose>.<trigger>.yml`; a purpose with several trigg
 
 The pull request workflow runs on every PR. Its test jobs are written out in the workflow, so a reader sees which suites run where:
 
-- **Build, check and unit tests**, one job per Node version in the matrix below. Each builds the affected packages, runs their `check`, and runs their `test` except for the projects tagged `playwright`.
+- **Build, check and unit tests**, one job per Node version in the matrix below. Each builds the affected packages, runs their `check`, and runs their `test` except for the projects tagged `playwright`. Each also runs `bun run check:token-names` over the whole repository, after the guard's own test; its exceptions, with their reasons, are the `ALLOWLIST` in `scripts/check-token-names.ts`.
 - **Browser suites**, one job on the newest LTS (Node 24), in parallel with the unit tests. It runs the `test` task of every affected project tagged `playwright` (the Svelte libraries, the vanilla adapter and the Svelte boilerplate), whose suites launch real browsers. Browsers do not vary with Node, so these suites run once instead of once per Node version. The job runs `bun run test:browser affected`, the same root script a contributor runs locally: it starts Playwright's container image (`mcr.microsoft.com/playwright:v<version>-noble`, the version read from `bun.lock` and the digest from `scripts/playwright-image.json`) with Podman, which the runner image ships, and runs those `test` tasks through Nx inside it. The image carries the browsers, their system libraries and Node 24, so the job installs no browsers. A first step starts pulling the image in the background, so the pull overlaps the job's setup, and the script waits for it. After setup, a step asks Nx whether any project tagged `playwright` is affected; when none is, the browser step is skipped. That step fails open: if its query fails or finds no tagged project at all, the browser suites run. The README's "Running the browser suites" section explains the script.
 
 ```yaml

@@ -5,7 +5,7 @@
     --rule-border-width: 0;
     --rule-height: 1px;
     --rule-margin-top: 0;
-    --rule-height-with-margin: var(--spacing-vertical-small);
+    --rule-height-with-margin: var(--dimension-100);
   }
 
   .ds.rule {
