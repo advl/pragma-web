@@ -53,6 +53,15 @@ function readPositions(
   }
 }
 
+/** The fragment decoded, or as written when a percent-escape is broken. */
+function decodeFragment(fragment: string): string {
+  try {
+    return decodeURIComponent(fragment);
+  } catch {
+    return fragment;
+  }
+}
+
 /** Save and restore scroll positions across router navigations. */
 export default class ScrollManager {
   readonly #document: ScrollDocumentLike | null;
@@ -87,7 +96,7 @@ export default class ScrollManager {
 
     if (url.hash.length > 1) {
       const target = this.#document?.getElementById(
-        decodeURIComponent(url.hash.slice(1)),
+        decodeFragment(url.hash.slice(1)),
       );
 
       if (target) {

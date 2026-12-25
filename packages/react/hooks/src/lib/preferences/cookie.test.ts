@@ -38,6 +38,12 @@ describe("readPreferenceCookie", () => {
     document.cookie = `theme=${encodeURIComponent("light")}`;
     expect(readPreferenceCookie("theme")).toBe("light");
   });
+
+  it("returns null when the value's percent-encoding is malformed", () => {
+    // biome-ignore lint/suspicious/noDocumentCookie: test setup
+    document.cookie = "theme=100%";
+    expect(readPreferenceCookie("theme")).toBeNull();
+  });
 });
 
 describe("writePreferenceCookie", () => {
@@ -94,5 +100,11 @@ describe("readPreferenceCookieFromHeader", () => {
         "theme",
       ),
     ).toBe("light");
+  });
+
+  it("returns null for a malformed value and still reads the others", () => {
+    const header = "theme=100%; contrast=more";
+    expect(readPreferenceCookieFromHeader(header, "theme")).toBeNull();
+    expect(readPreferenceCookieFromHeader(header, "contrast")).toBe("more");
   });
 });

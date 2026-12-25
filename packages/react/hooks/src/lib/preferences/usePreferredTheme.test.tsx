@@ -67,6 +67,17 @@ describe("usePreferredTheme", () => {
     expect(result.current.source).toBe("system");
   });
 
+  it("ignores a malformed cookie and falls back to system", () => {
+    // biome-ignore lint/suspicious/noDocumentCookie: test setup
+    document.cookie = "theme=100%";
+    darkMatches = true;
+
+    const { result } = renderHook(() => usePreferredTheme());
+
+    expect(result.current.value).toBe("dark");
+    expect(result.current.source).toBe("system");
+  });
+
   it("uses initialValue for SSR hydration", () => {
     const { result } = renderHook(() =>
       usePreferredTheme({ initialValue: "dark" }),

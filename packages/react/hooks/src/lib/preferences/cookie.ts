@@ -2,14 +2,14 @@
  * Read a preference cookie by name from document.cookie.
  *
  * @param cookieName - The cookie name to look up
- * @returns The cookie value, or null if not found
+ * @returns The cookie value, or null if not found or malformed
  */
 export function readPreferenceCookie(cookieName: string): string | null {
   if (typeof document === "undefined") return null;
   const match = document.cookie.match(
     new RegExp(`(?:^|;\\s*)${escapeRegExp(cookieName)}=([^;]*)`),
   );
-  return match ? decodeURIComponent(match[1]) : null;
+  return match ? decodeCookieValue(match[1]) : null;
 }
 
 /**
@@ -40,7 +40,7 @@ export function clearPreferenceCookie(cookieName: string): void {
  *
  * @param header - The raw Cookie header value, e.g. "theme=dark; contrast=more"
  * @param cookieName - The cookie name to look up
- * @returns The cookie value, or null if not found
+ * @returns The cookie value, or null if not found or malformed
  */
 export function readPreferenceCookieFromHeader(
   header: string | null,
@@ -50,7 +50,16 @@ export function readPreferenceCookieFromHeader(
   const match = header.match(
     new RegExp(`(?:^|;\\s*)${escapeRegExp(cookieName)}=([^;]*)`),
   );
-  return match ? decodeURIComponent(match[1]) : null;
+  return match ? decodeCookieValue(match[1]) : null;
+}
+
+function decodeCookieValue(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    // Malformed percent-encoding: treat the cookie as absent.
+    return null;
+  }
 }
 
 function escapeRegExp(s: string): string {
