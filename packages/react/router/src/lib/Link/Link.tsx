@@ -86,7 +86,9 @@ const Link = forwardRef(function Link<
           return;
         }
 
-        void router.warm(to, ...buildArgs);
+        // A rejected warm caches nothing, so a click loads the route again and
+        // commits the status of that load.
+        void router.warm(to, ...buildArgs).catch(() => {});
       }}
       ref={forwardedRef}
       target={target}
