@@ -106,4 +106,92 @@ describe("ComboboxField", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls.at(0)?.at(0)).toEqual({ picked: "cherry" });
   });
+
+  it.each([
+    {
+      name: "Escape",
+      empty: () =>
+        fireEvent.keyDown(screen.getByRole("combobox", { name: "Fruit" }), {
+          key: "Escape",
+        }),
+    },
+    {
+      name: "the footer's Clear",
+      empty: () =>
+        fireEvent.click(
+          screen.getByRole("button", { name: "Clear", hidden: true }),
+        ),
+    },
+  ])("stays empty when $name removes the default value", async ({ empty }) => {
+    const onSubmit = vi.fn();
+    const { container } = render(
+      <Form onSubmit={onSubmit} defaultValues={{ fruit: "apple" }}>
+        <ComboboxField
+          name="fruit"
+          label="Fruit"
+          isOptional
+          showFooter
+          options={options}
+        />
+        <button type="submit">Submit</button>
+      </Form>,
+    );
+
+    empty();
+
+    expect(screen.getByRole("combobox", { name: "Fruit" })).toHaveValue("");
+    const form = container.querySelector("form") as HTMLFormElement;
+    expect(new FormData(form).getAll("fruit")).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls.at(0)?.at(0)).toEqual({ fruit: "" });
+  });
+
+  it("refuses a required field emptied of its default value, and shows it empty", async () => {
+    const onSubmit = vi.fn();
+    render(
+      <Form onSubmit={onSubmit} defaultValues={{ fruit: "apple" }}>
+        <ComboboxField name="fruit" label="Fruit" options={options} />
+        <button type="submit">Submit</button>
+      </Form>,
+    );
+
+    const input = screen.getByRole("combobox", { name: "Fruit" });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(input).toHaveValue("");
+
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(input).toHaveValue("");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("submits an empty string once a choice is made and removed, with no default value", async () => {
+    const onSubmit = vi.fn();
+    render(
+      <Form onSubmit={onSubmit}>
+        <ComboboxField
+          name="fruit"
+          label="Fruit"
+          isOptional
+          options={options}
+        />
+        <button type="submit">Submit</button>
+      </Form>,
+    );
+
+    const input = screen.getByRole("combobox", { name: "Fruit" });
+    fireEvent.click(input);
+    fireEvent.click(
+      screen.getByRole("option", { name: /Banana/, hidden: true }),
+    );
+    expect(input).toHaveValue("Banana");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(input).toHaveValue("");
+
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls.at(0)?.at(0)).toEqual({ fruit: "" });
+  });
 });

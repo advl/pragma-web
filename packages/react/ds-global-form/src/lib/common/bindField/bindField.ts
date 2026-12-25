@@ -67,7 +67,11 @@ export default function bindField<P extends FieldBindingProps>(
         ...rest,
         name,
         value: field.value,
-        onChange: field.onChange,
+        onChange:
+          options.emptyValue === undefined
+            ? field.onChange
+            : (next: unknown) =>
+                field.onChange(next === undefined ? options.emptyValue : next),
         onBlur: field.onBlur,
         ref: field.ref,
       });
