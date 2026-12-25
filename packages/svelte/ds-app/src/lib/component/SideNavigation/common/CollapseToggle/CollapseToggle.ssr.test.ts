@@ -20,4 +20,25 @@ describe("CollapseToggle SSR", () => {
     expect(description?.hidden).toBe(true);
     expect(description?.textContent).toBe("Expand");
   });
+
+  it("describes the button itself with the hidden description", () => {
+    const page = render(CollapseToggle, { props: { expanded: false } });
+    const button = page.container.querySelector("button") as HTMLElement;
+    const description = page.document.getElementById(
+      button.getAttribute("aria-describedby") ?? "",
+    );
+    expect(description?.hidden).toBe(true);
+    expect(description?.textContent).toBe("Expand");
+  });
+
+  it("keeps the caller's own description before the hidden one", () => {
+    const page = render(CollapseToggle, {
+      props: { "aria-describedby": "own-description" },
+    });
+    const button = page.container.querySelector("button") as HTMLElement;
+    const target = page.container.querySelector(".target") as HTMLElement;
+    expect(button.getAttribute("aria-describedby")).toBe(
+      `own-description ${target.getAttribute("aria-describedby")}`,
+    );
+  });
 });

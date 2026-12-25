@@ -27,6 +27,7 @@ description through a hidden element, but shows no tooltip.
     expanded = true,
     messages: messagesProp,
     "aria-label": ariaLabel,
+    "aria-describedby": ariaDescribedBy,
     ...rest
   }: CollapseToggleProps = $props();
 
@@ -42,6 +43,7 @@ description through a hidden element, but shows no tooltip.
 			aria-label={ariaLabel ??
 				(expanded ? messages.collapseNavigation() : messages.expandNavigation())}
 			{...rest}
+			aria-describedby={[ariaDescribedBy, descriptionId].filter(Boolean).join(" ")}
 			type="button"
 		>
 			<!-- Desktop: an icon. Below the small breakpoint (<620px), a text

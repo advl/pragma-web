@@ -90,6 +90,27 @@ describe("CollapseToggle", () => {
     await expect.element(description(page)).toHaveTextContent("Expand");
   });
 
+  it("describes the button with the action for each state", async () => {
+    const page = await render(CollapseToggle, { expanded: true });
+    const button = page.getByRole("button");
+    await expect.element(button).toHaveAccessibleDescription("Collapse");
+
+    await page.rerender({ expanded: false });
+    await expect.element(button).toHaveAccessibleDescription("Expand");
+  });
+
+  it("keeps the caller's own aria-describedby", async () => {
+    const page = await render(CollapseToggle, {
+      "aria-describedby": "own-description",
+    });
+    await expect
+      .element(page.getByRole("button"))
+      .toHaveAttribute(
+        "aria-describedby",
+        `own-description ${description(page).id}`,
+      );
+  });
+
   it("keeps the same button mounted across state changes, retaining focus", async () => {
     const page = await render(CollapseToggle, { expanded: true });
     const button = page.getByRole("button").element() as HTMLButtonElement;
