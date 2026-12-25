@@ -201,6 +201,16 @@ export default function bindField<P extends FieldBindingProps>(
             return;
           }
           if (!node || !isFormBox) {
+            // React does not write a changed starting value to a number input
+            // that has focus, nor once it loses it.
+            const { defaultValue } = startProps;
+            if (
+              node?.type === "number" &&
+              defaultValue != null &&
+              node.defaultValue !== String(defaultValue)
+            ) {
+              node.defaultValue = String(defaultValue);
+            }
             registered.ref(node);
             return;
           }

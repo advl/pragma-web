@@ -366,6 +366,34 @@ describe("Form hydration", () => {
       },
     );
 
+    it.each(["number", "range"] as const)(
+      "returns a focused %s field to the new one of reset(values) on a native reset",
+      (inputType) => {
+        const container = hydrate(
+          <Host formProps={{ defaultValues: { amount: 1 } }}>
+            <Field
+              inputType={inputType}
+              name="amount"
+              label="Amount"
+              min={0}
+              max={10}
+            />
+          </Host>,
+        );
+        const amount = control(container, "amount");
+        act(() => amount.focus());
+        fireEvent.change(amount, { target: { value: "2" } });
+        act(() => methods.reset(methods.getValues()));
+        expect(amount).toHaveFocus();
+        expect(amount.value).toBe("2");
+
+        act(() => amount.blur());
+        nativeReset(container);
+        expect(amount.value).toBe("2");
+        expect(methods.getValues("amount")).toBe(2);
+      },
+    );
+
     it("returns every input to those of an async function on a native reset", async () => {
       const container = hydrate(
         <Host formProps={{ defaultValues: async () => two }}>{inputs}</Host>,
