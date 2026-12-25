@@ -24,6 +24,24 @@ function createSvelteProps(key: string) {
 }
 
 /**
+ * Adds attributes that only Svelte draws on the server to an element of
+ * React's markup. Fails when React draws one itself: the difference is then
+ * gone or has changed, and overwriting React's value would hide that.
+ */
+function addMissingAttributes(
+  element: Element,
+  attributes: Record<string, string>,
+) {
+  for (const [name, value] of Object.entries(attributes)) {
+    expect(
+      element.getAttribute(name),
+      `React now draws ${name} on .${element.classList[0]}: update the documented differences`,
+    ).toBeNull();
+    element.setAttribute(name, value);
+  }
+}
+
+/**
  * The documented differences from React, applied to React's markup. All are in
  * the combobox, whose ARIA React draws only once scripts run and Svelte draws
  * on the server too:
@@ -37,6 +55,9 @@ function createSvelteProps(key: string) {
  *   case's value;
  * - the status: React keeps an empty `role="status"` element that later
  *   announces the number of matches; Svelte has none.
+ *
+ * Each difference is checked before it is applied, so one that React no longer
+ * has fails the test.
  */
 function applyDifferences(root: Element, key: string) {
   const entry = root.querySelector(".combobox-input .entry");
@@ -45,30 +66,39 @@ function applyDifferences(root: Element, key: string) {
   const { props, value } = goldenCases[key];
   const listId = "list";
 
-  entry.setAttribute("role", "combobox");
-  entry.setAttribute("autocomplete", "off");
-  entry.setAttribute("aria-autocomplete", "list");
-  entry.setAttribute("aria-expanded", "false");
-  entry.setAttribute("aria-controls", listId);
-  entry.setAttribute("aria-activedescendant", "");
-
-  list.setAttribute("id", listId);
-  list.setAttribute("role", "listbox");
-  if (props.multiple) list.setAttribute("aria-multiselectable", "true");
+  addMissingAttributes(entry, {
+    role: "combobox",
+    autocomplete: "off",
+    "aria-autocomplete": "list",
+    "aria-expanded": "false",
+    "aria-controls": listId,
+    "aria-activedescendant": "",
+  });
+  addMissingAttributes(list, {
+    id: listId,
+    role: "listbox",
+    ...(props.multiple ? { "aria-multiselectable": "true" } : {}),
+  });
 
   const options = props.options as { value: string }[];
   const selectedValues = [value].flat();
   for (const [index, element] of list.querySelectorAll(".option").entries()) {
     const option = options[index].value;
-    element.setAttribute("id", `${listId}-option-${option}`);
-    element.setAttribute("role", "option");
-    element.setAttribute(
-      "aria-selected",
-      String(selectedValues.includes(option)),
-    );
+    addMissingAttributes(element, {
+      id: `${listId}-option-${option}`,
+      role: "option",
+      "aria-selected": String(selectedValues.includes(option)),
+    });
   }
 
-  root.querySelector(".combobox-input > .status:empty")?.remove();
+  const status = root.querySelector(
+    '.combobox-input > .status[role="status"]:empty',
+  );
+  expect(
+    status,
+    "React no longer draws the empty status element: update the documented differences",
+  ).not.toBeNull();
+  status?.remove();
 }
 
 const caseKeys = Object.keys(goldenCases);
